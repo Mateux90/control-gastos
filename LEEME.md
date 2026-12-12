@@ -43,6 +43,21 @@
 3. Crea tu hogar: quedas como **Administrador**.
 4. Para tu mamá: que ella cree su cuenta, y tú en **Más → Agregar persona** pones su correo con permiso **Editor**. Ella toca **Ya me agregaron**.
 
+## 6. Publicada en internet (GitHub Pages)
+- Dirección de la app: **https://mateux90.github.io/control-gastos/**
+- Código: https://github.com/Mateux90/control-gastos
+- En Supabase (**Authentication → URL Configuration**) la Site URL es la dirección de arriba,
+  y en Redirect URLs están `https://mateux90.github.io/control-gastos/**` y `http://127.0.0.1:5500/**`.
+
+### Cómo actualizar la app publicada
+Después de cambiar algo, en la terminal de VS Code (dentro de esta carpeta):
+```
+git add -A
+git commit -m "Describe el cambio"
+git push
+```
+En 1–2 minutos GitHub Pages publica la nueva versión (recarga con Ctrl + F5).
+
 ## Roles
 - **Administrador**: todo (incluye borrar y agregar personas).
 - **Editor**: ve, agrega y edita.
