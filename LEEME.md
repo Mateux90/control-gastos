@@ -1,0 +1,51 @@
+# Control de gastos — guía rápida
+
+## Archivos
+| Archivo | Para qué sirve |
+|---|---|
+| `index.html` | Las pantallas (login, hogar, app) |
+| `styles.css` | El diseño (pensado para celular) |
+| `app.js` | La lógica: login, hogar, miembros |
+| `config.js` | URL y clave pública de Supabase |
+| `supabase/esquema.sql` | Tablas y permisos de la base de datos |
+
+## 1. Crear el proyecto en Supabase
+1. Entra a https://supabase.com y crea una cuenta (gratis).
+2. **New project** → ponle un nombre (ej. `control-gastos`), una contraseña de base de datos (guárdala) y la región más cercana (ej. *South America (São Paulo)*).
+3. Espera 1–2 minutos a que termine de crearse.
+
+## 2. Crear las tablas
+1. Menú izquierdo → **SQL Editor** → **New query**.
+2. Copia **todo** el contenido de `supabase/esquema.sql`, pégalo y toca **Run**.
+3. Debe decir *Success. No rows returned*. En **Table Editor** verás las 7 tablas.
+4. Repite lo mismo, en orden, con `supabase/02_gastos_fijos.sql` (gastos fijos que se repiten cada mes)
+   `supabase/03_deudas.sql` (deudas e hipotecas con cuotas mensuales)
+   `supabase/04_metas.sql` (metas de ahorro con aportes),
+   `supabase/05_nombres.sql` (nombre y apellidos de cada persona)
+   y `supabase/06_fijos_semanales.sql` (gastos fijos semanales).
+
+## 3. Conectar la app
+1. Menú izquierdo → **Project Settings** → **API Keys** (o **Data API**).
+2. Copia la **Project URL** y la clave **anon / publishable**.
+3. Pégalas en `config.js`.
+   ⚠️ Nunca uses la clave **service_role / secret**: esa da acceso total.
+
+## 4. Configurar el login
+1. **Authentication** → **URL Configuration**:
+   - **Site URL**: `http://127.0.0.1:5500` (mientras pruebas en tu PC).
+   - **Redirect URLs**: agrega `http://127.0.0.1:5500/**`.
+   - Cuando publiques en Vercel/Netlify, cambia la Site URL por la dirección real y agrégala también en Redirect URLs.
+2. (Opcional) **Authentication** → **Sign In / Providers** → **Email**: si desactivas *Confirm email*, las cuentas se crean sin tener que confirmar por correo.
+
+## 5. Probar en tu PC
+1. En VS Code, clic derecho sobre `index.html` → **Open with Live Server**.
+2. **Crear cuenta nueva** con tu correo → confirma desde el correo → **Entrar**.
+3. Crea tu hogar: quedas como **Administrador**.
+4. Para tu mamá: que ella cree su cuenta, y tú en **Más → Agregar persona** pones su correo con permiso **Editor**. Ella toca **Ya me agregaron**.
+
+## Roles
+- **Administrador**: todo (incluye borrar y agregar personas).
+- **Editor**: ve, agrega y edita.
+- **Solo lectura**: solo ve.
+
+Los permisos los controla Supabase (RLS), no solo la pantalla: aunque alguien modifique la página, la base de datos no lo deja.

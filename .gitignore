@@ -1,0 +1,12 @@
+# Configuración local de Claude Code / VS Code (no va a la web)
+.claude/
+.vscode/
+
+# Archivos del sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Por si alguna vez se crea un archivo de claves privadas: nunca subirlo
+.env
+.env.*

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <title>Control de gastos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Íconos de línea (se usan con <svg><use href="#i-..."/></svg>) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="i-registro" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+      <symbol id="i-graficos" viewBox="0 0 24 24"><path d="M6 20V11M12 20V5M18 20v-6M3 20h18"/></symbol>
+      <symbol id="i-metas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+      <symbol id="i-deudas" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+      <symbol id="i-miembros" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="i-campana" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></symbol>
+      <symbol id="i-salir" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-der" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Mientras arranca -->
+  <section id="pantalla-cargando" class="pantalla centrada">
+    <p class="muted">Cargando…</p>
+  </section>
+
+  <!-- Falta configurar Supabase -->
+  <section id="pantalla-config" class="pantalla centrada" hidden>
+    <div class="tarjeta">
+      <h1>Falta conectar Supabase</h1>
+      <p>Abre <code>config.js</code> y pega la URL y la clave pública (anon) de tu proyecto.</p>
+      <p class="muted">Los pasos están en <code>LEEME.md</code>.</p>
+    </div>
+  </section>
+
+  <!-- Login -->
+  <section id="pantalla-login" class="pantalla centrada" hidden>
+    <form id="form-login" class="tarjeta" novalidate>
+      <h1>Control de gastos</h1>
+      <p class="muted">Entra con tu correo y contraseña</p>
+      <label>Correo
+        <input type="email" id="login-email" autocomplete="email" inputmode="email" required>
+      </label>
+      <label>Contraseña
+        <span class="campo-clave">
+          <input type="password" id="login-clave" autocomplete="current-password" required>
+          <button type="button" class="ver-clave" data-ver-clave="login-clave" aria-label="Mostrar contraseña">👁</button>
+        </span>
+      </label>
+      <p id="login-mensaje" class="mensaje" hidden></p>
+      <button type="submit" class="btn btn-primario">Entrar</button>
+      <button type="button" id="btn-olvide" class="btn-link">Olvidé mi contraseña</button>
+      <div class="separador"><span>¿No tienes cuenta?</span></div>
+      <button type="button" id="btn-registro" class="btn btn-secundario">Crear cuenta nueva</button>
+    </form>
+  </section>
+
+  <!-- Crear cuenta (pantalla aparte) -->
+  <section id="pantalla-registro" class="pantalla centrada" hidden>
+    <form id="form-registro" class="tarjeta" novalidate>
+      <button type="button" class="btn-volver" data-ir-login>‹ Volver a iniciar sesión</button>
+      <h1>Crear cuenta</h1>
+      <p class="muted">Solo toma un minuto.</p>
+
+      <label>Nombres
+        <input type="text" id="reg-nombres" autocomplete="given-name" maxlength="60" placeholder="Ej.: María Elena" required>
+      </label>
+      <label>Apellidos
+        <input type="text" id="reg-apellidos" autocomplete="family-name" maxlength="60" placeholder="Ej.: Zaqui Rivera" required>
+      </label>
+
+      <label>Correo
+        <input type="email" id="reg-email" autocomplete="email" inputmode="email" required>
+      </label>
+
+      <label>Contraseña
+        <span class="campo-clave">
+          <input type="password" id="reg-clave" autocomplete="new-password" required aria-describedby="reg-fuerza-texto">
+          <button type="button" class="ver-clave" data-ver-clave="reg-clave" aria-label="Mostrar contraseña">👁</button>
+        </span>
+      </label>
+      <div class="medidor" data-medidor="reg-clave">
+        <div class="medidor-barras"><i></i><i></i><i></i><i></i></div>
+        <p class="medidor-texto" id="reg-fuerza-texto">Escribe una contraseña</p>
+        <ul class="requisitos">
+          <li data-req="largo">Al menos 8 caracteres <small>(obligatorio)</small></li>
+          <li data-req="mayus">Una letra mayúscula</li>
+          <li data-req="minus">Una letra minúscula</li>
+          <li data-req="numero">Un número <small>(obligatorio)</small></li>
+          <li data-req="simbolo">Un símbolo (ej.: ! @ # $ %)</li>
+        </ul>
+      </div>
+
+      <label>Confirmar contraseña
+        <span class="campo-clave">
+          <input type="password" id="reg-clave2" autocomplete="new-password" required>
+          <button type="button" class="ver-clave" data-ver-clave="reg-clave2" aria-label="Mostrar contraseña">👁</button>
+        </span>
+      </label>
+      <p class="coincide" data-coincide="reg-clave" data-con="reg-clave2" aria-live="polite"></p>
+
+      <p id="reg-mensaje" class="mensaje" hidden></p>
+      <button type="submit" class="btn btn-primario">Crear cuenta</button>
+    </form>
+
+    <!-- Después de registrarse -->
+    <div id="registro-listo" class="tarjeta" hidden>
+      <h1>📧 Revisa tu correo</h1>
+      <p>Te enviamos un enlace a <strong id="registro-listo-email"></strong>.</p>
+      <p>Tócalo para confirmar tu cuenta y luego vuelve aquí para entrar.</p>
+      <p class="muted">Si no lo ves en unos minutos, revisa la carpeta de spam.</p>
+      <button type="button" class="btn btn-primario" data-ir-login>Ir a iniciar sesión</button>
+    </div>
+  </section>
+
+  <!-- Completar / cambiar nombre -->
+  <section id="pantalla-nombre" class="pantalla centrada" hidden>
+    <form id="form-nombre" class="tarjeta" novalidate>
+      <h1 id="nombre-titulo">¿Cómo te llamas?</h1>
+      <p class="muted" id="nombre-ayuda">Tu nombre aparecerá en lo que registres, para que tu familia sepa quién lo hizo.</p>
+      <label>Nombres
+        <input type="text" id="nom-nombres" autocomplete="given-name" maxlength="60" placeholder="Ej.: Juan Carlos" required>
+      </label>
+      <label>Apellidos
+        <input type="text" id="nom-apellidos" autocomplete="family-name" maxlength="60" placeholder="Ej.: Pérez García" required>
+      </label>
+      <p id="nombre-mensaje" class="mensaje" hidden></p>
+      <button type="submit" class="btn btn-primario">Guardar</button>
+      <button type="button" id="btn-cancelar-nombre" class="btn btn-secundario" hidden>Cancelar</button>
+    </form>
+  </section>
+
+  <!-- Nueva contraseña (al volver desde el correo de recuperación) -->
+  <section id="pantalla-clave" class="pantalla centrada" hidden>
+    <form id="form-clave" class="tarjeta" novalidate>
+      <h1>Nueva contraseña</h1>
+      <label>Escribe tu nueva contraseña
+        <span class="campo-clave">
+          <input type="password" id="nueva-clave" autocomplete="new-password" required>
+          <button type="button" class="ver-clave" data-ver-clave="nueva-clave" aria-label="Mostrar contraseña">👁</button>
+        </span>
+      </label>
+      <div class="medidor" data-medidor="nueva-clave">
+        <div class="medidor-barras"><i></i><i></i><i></i><i></i></div>
+        <p class="medidor-texto">Escribe una contraseña</p>
+        <ul class="requisitos">
+          <li data-req="largo">Al menos 8 caracteres <small>(obligatorio)</small></li>
+          <li data-req="mayus">Una letra mayúscula</li>
+          <li data-req="minus">Una letra minúscula</li>
+          <li data-req="numero">Un número <small>(obligatorio)</small></li>
+          <li data-req="simbolo">Un símbolo (ej.: ! @ # $ %)</li>
+        </ul>
+      </div>
+      <label>Confirmar contraseña
+        <span class="campo-clave">
+          <input type="password" id="nueva-clave2" autocomplete="new-password" required>
+          <button type="button" class="ver-clave" data-ver-clave="nueva-clave2" aria-label="Mostrar contraseña">👁</button>
+        </span>
+      </label>
+      <p class="coincide" data-coincide="nueva-clave" data-con="nueva-clave2" aria-live="polite"></p>
+      <p id="clave-mensaje" class="mensaje" hidden></p>
+      <button type="submit" class="btn btn-primario">Guardar contraseña</button>
+    </form>
+  </section>
+
+  <!-- Usuario sin hogar -->
+  <section id="pantalla-hogar" class="pantalla centrada" hidden>
+    <div class="tarjeta">
+      <h1>Bienvenido</h1>
+      <p>Todavía no perteneces a ningún hogar.</p>
+
+      <form id="form-hogar" novalidate>
+        <label>Crear un hogar nuevo
+          <input type="text" id="hogar-nombre" maxlength="80" placeholder="Ej.: Casa Rivera" required>
+        </label>
+        <button type="submit" class="btn btn-primario">Crear hogar</button>
+      </form>
+
+      <p id="hogar-mensaje" class="mensaje" hidden></p>
+
+      <hr>
+      <p class="muted">¿Te invitaron? Pide al administrador que te agregue con tu correo
+        <strong id="hogar-mi-email"></strong> y luego toca:</p>
+      <button type="button" id="btn-revisar-hogar" class="btn btn-secundario">Ya me agregaron</button>
+      <button type="button" class="btn btn-link btn-salir">Cerrar sesión</button>
+    </div>
+  </section>
+
+  <!-- App principal -->
+  <section id="pantalla-app" class="pantalla" hidden>
+    <header class="cabecera">
+      <div class="cabecera-grid">
+        <!-- Hogar y personas -->
+        <div class="cab-hogar">
+          <span class="hogar-icono" aria-hidden="true">🏡</span>
+          <div>
+            <h1 id="app-hogar-nombre">Mi hogar</h1>
+            <span id="app-rol" class="insignia"></span>
+          </div>
+          <div class="cab-miembros solo-escritorio">
+            <span id="cab-avatares" class="avatares"></span>
+            <span id="cab-nombres" class="cab-nombres"></span>
+            <button type="button" class="btn-invitar solo-admin" data-tab-ir="mas">
+              <svg class="icono"><use href="#i-mas"/></svg>Invitar
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de mes -->
+        <div class="cab-mes">
+          <div class="selector-mes">
+            <button type="button" class="btn-mes" data-mes="-1">
+              <svg class="icono"><use href="#i-izq"/></svg><span id="mes-anterior"></span>
+            </button>
+            <button type="button" id="btn-elegir-mes" class="mes-actual" aria-haspopup="dialog">
+              <small>Estás viendo</small>
+              <strong id="etiqueta-mes"></strong>
+              <small class="cambiar"><svg class="icono"><use href="#i-calendario"/></svg> Cambiar mes ▾</small>
+            </button>
+            <button type="button" class="btn-mes" data-mes="1">
+              <span id="mes-siguiente"></span><svg class="icono"><use href="#i-der"/></svg>
+            </button>
+          </div>
+          <p id="aviso-mes" class="aviso-mes"></p>
+
+          <!-- Ventana para elegir mes -->
+          <div id="picker-mes" class="picker-mes" role="dialog" aria-label="Elegir mes" hidden>
+            <div class="picker-anio">
+              <button type="button" data-anio="-1" aria-label="Año anterior">‹</button>
+              <strong id="picker-anio"></strong>
+              <button type="button" data-anio="1" aria-label="Año siguiente">›</button>
+            </div>
+            <div id="picker-meses" class="picker-meses"></div>
+            <button type="button" id="picker-hoy" class="btn btn-secundario">Ir al mes actual</button>
+          </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="cabecera-acciones">
+          <select id="sel-moneda" class="sel-moneda" aria-label="Moneda">
+            <option value="PEN">S/ Soles</option>
+            <option value="USD">$ Dólares</option>
+          </select>
+          <button type="button" id="btn-avisos" class="btn-cab" aria-label="Avisos de presupuesto">
+            <svg class="icono"><use href="#i-campana"/></svg><span class="punto-aviso" hidden></span>
+          </button>
+          <button type="button" class="btn-cab" data-tab-ir="mas" aria-label="Mi cuenta y personas">
+            <svg class="icono"><use href="#i-ajustes"/></svg>
+          </button>
+          <div class="cab-usuario solo-escritorio">
+            <button type="button" class="avatar-cab" data-tab-ir="mas" id="cab-iniciales" title="Mi cuenta">?</button>
+            <button type="button" class="btn-cab btn-salir" aria-label="Cerrar sesión" title="Cerrar sesión">
+              <svg class="icono"><use href="#i-salir"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="contenido">
+      <!-- ========== RESUMEN ========== -->
+      <section id="tab-resumen" class="tab">
+        <div id="alertas-pres" class="alertas"></div>
+
+        <div class="tablero">
+        <div class="col-izq">
+        <div class="panel">
+        <div class="titulo-con-boton">
+          <h2>Resumen del mes</h2>
+          <button type="button" class="btn-chico" data-ir-reporte>📄 Reporte</button>
+        </div>
+        <p id="aviso-moneda" class="aviso-moneda"></p>
+        <label class="filtro-persona" hidden>Ver lo registrado por
+          <select data-filtro-persona></select>
+        </label>
+        <p id="aviso-persona" class="aviso-moneda" hidden></p>
+        <div class="grid-kpi">
+          <div class="tarjeta kpi"><span>Ingresos</span><strong id="res-ingresos" class="positivo">—</strong></div>
+          <div class="tarjeta kpi"><span>Gastos</span><strong id="res-egresos" class="negativo">—</strong></div>
+          <div class="tarjeta kpi">
+            <span class="kpi-titulo">Saldo del mes
+              <button type="button" class="btn-ayuda" data-ayuda="ayuda-saldo" aria-expanded="false" aria-label="¿Qué es el saldo?">?</button>
+            </span>
+            <strong id="res-saldo">—</strong>
+            <p id="ayuda-saldo" class="ayuda" hidden>Ingresos − gastos registrados este mes.</p>
+          </div>
+          <div class="tarjeta kpi">
+            <span class="kpi-titulo">Dinero libre
+              <button type="button" class="btn-ayuda" data-ayuda="ayuda-libre" aria-expanded="false" aria-label="¿Qué es el dinero libre?">?</button>
+            </span>
+            <strong id="res-libre">—</strong>
+            <p id="ayuda-libre" class="ayuda" hidden>Lo que te queda después de pagar lo pendiente del mes:
+              saldo − pagos pendientes (gastos fijos y cuotas que faltan pagar).</p>
+            <button type="button" class="link-pendientes" data-ir-pagos>
+              Falta pagar <span id="res-pendientes">—</span> ›
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primario solo-editor" data-ir-nuevo>
+          <svg class="icono"><use href="#i-mas"/></svg> Registrar movimiento
+        </button>
+        </div>
+
+        <div class="panel">
+          <h2>Gastos fijos y variables</h2>
+          <div class="fijos-variables">
+            <button type="button" class="fv" data-ver-filtro="fijo">
+              <span class="fv-icono fijo" aria-hidden="true">🏠</span>
+              <span><small>Fijos</small><strong id="res-fijos">—</strong></span>
+            </button>
+            <button type="button" class="fv" data-ver-filtro="variable">
+              <span class="fv-icono variable" aria-hidden="true">🛒</span>
+              <span><small>Variables</small><strong id="res-variables">—</strong></span>
+            </button>
+          </div>
+          <div class="barra-fv" aria-hidden="true"><span id="fv-fijos"></span><span id="fv-variables"></span></div>
+          <p class="muted fv-ayuda">Toca Fijos o Variables para ver esos gastos.</p>
+        </div>
+
+        <div class="panel">
+          <h2>Gastos por categoría</h2>
+          <ul id="res-categorias" class="lista-categorias"></ul>
+        </div>
+        </div>
+
+        <div class="col-der">
+          <div class="panel">
+            <div class="titulo-con-boton">
+              <h2>Presupuestos por categoría</h2>
+              <button type="button" class="btn-link-chico" data-tab-ir="metas">Ver todos</button>
+            </div>
+            <ul id="res-presupuestos" class="mini-pres"></ul>
+          </div>
+
+          <div class="panel">
+            <div class="titulo-con-boton">
+              <h2>Últimos movimientos</h2>
+              <button type="button" class="btn-link-chico" data-tab-ir="movimientos">Ver todos</button>
+            </div>
+            <ul id="res-ultimos" class="ultimos"></ul>
+          </div>
+
+          <div class="panel">
+            <div class="titulo-con-boton">
+              <h2>Metas de ahorro</h2>
+              <button type="button" class="btn-link-chico" data-tab-ir="metas">Ver todas</button>
+            </div>
+            <ul id="res-metas" class="mini-metas"></ul>
+          </div>
+
+          <div class="panel">
+            <h2>Gastos hormiga</h2>
+            <p>Total del mes: <strong id="res-hormiga-total" class="negativo">—</strong></p>
+            <p class="muted">Lo que más se repite:</p>
+            <ol id="res-hormiga-top" class="top-hormiga"></ol>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- ========== MOVIMIENTOS ========== -->
+      <section id="tab-movimientos" class="tab" hidden>
+        <h2 class="titulo-pagina">Movimientos</h2>
+        <button type="button" class="btn btn-primario solo-editor solo-celular" data-ir-nuevo>+ Nuevo movimiento</button>
+
+        <div class="registro-grid">
+        <form id="form-mov" class="tarjeta solo-editor form-mov" hidden novalidate>
+          <h3 id="mov-titulo">Nuevo movimiento</h3>
+
+          <div class="selector-tipo" role="group" aria-label="Tipo">
+            <button type="button" data-tipo="egreso" class="activo">Gasto</button>
+            <button type="button" data-tipo="ingreso">Ingreso</button>
+          </div>
+
+          <label>Monto
+            <span class="fila">
+              <select id="mov-moneda" aria-label="Moneda">
+                <option value="PEN">S/</option>
+                <option value="USD">$</option>
+              </select>
+              <input type="number" id="mov-monto" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+            </span>
+          </label>
+
+          <label>Fecha
+            <input type="date" id="mov-fecha" required>
+          </label>
+
+          <div class="solo-ingreso" hidden>
+            <label for="mov-fuente">Fuente</label>
+            <div id="chips-fuente" class="chips" aria-label="Fuentes frecuentes"></div>
+            <input type="text" id="mov-fuente" list="lista-fuentes" maxlength="80" placeholder="O escribe otra (ej.: Sueldo)">
+          </div>
+
+          <div class="solo-egreso">
+            <label for="mov-categoria">Categoría</label>
+            <div id="chips-categoria" class="chips" aria-label="Categorías frecuentes"></div>
+            <input type="text" id="mov-categoria" list="lista-categorias" maxlength="50" placeholder="O escribe otra (ej.: Comida)">
+            <p class="muted nota-fijos">Los gastos fijos (luz, agua, alquiler…) se pagan desde
+              <button type="button" class="btn-link-chico" data-tab-ir="calendario">📅 Calendario</button>.</p>
+            <label class="check">
+              <input type="checkbox" id="mov-hormiga">
+              <span>Gasto hormiga <small class="muted">(pequeño y frecuente: café, snacks, taxi…)</small></span>
+            </label>
+          </div>
+
+          <label>Nota (opcional)
+            <input type="text" id="mov-nota" maxlength="300">
+          </label>
+
+          <div class="form-pie">
+            <p id="mov-mensaje" class="mensaje" hidden></p>
+            <button type="submit" class="btn btn-primario">Guardar</button>
+            <button type="button" id="btn-cancelar-mov" class="btn btn-secundario">Cancelar</button>
+          </div>
+        </form>
+
+        <div class="historial">
+          <h3 class="solo-escritorio-bloque">Historial de movimientos</h3>
+          <div class="historial-filtros">
+            <label class="buscar">Buscar
+              <input type="search" id="buscar-mov" placeholder="Categoría, nota o fuente">
+            </label>
+            <label>Categoría
+              <select id="filtro-cat"><option value="">Todas</option></select>
+            </label>
+            <label class="filtro-persona" hidden>Registrado por
+              <select data-filtro-persona></select>
+            </label>
+          </div>
+          <div class="filtros" role="group" aria-label="Filtrar">
+            <button type="button" data-filtro="todos" class="activo">Todos</button>
+            <button type="button" data-filtro="ingreso">Ingresos</button>
+            <button type="button" data-filtro="egreso">Gastos</button>
+            <button type="button" data-filtro="fijo">Fijos</button>
+            <button type="button" data-filtro="variable">Variables</button>
+            <button type="button" data-filtro="hormiga">Hormiga</button>
+          </div>
+          <ul id="lista-mov" class="lista-mov"></ul>
+          <div class="tabla-scroll">
+            <table id="tabla-mov" class="tabla-mov">
+              <thead><tr>
+                <th>Fecha</th><th>Categoría</th><th>Detalle</th><th>Registró</th><th>Tipo</th><th class="num">Monto</th><th><span class="sr">Acciones</span></th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="historial-total" class="muted historial-total"></p>
+        </div>
+        </div>
+
+        <datalist id="lista-categorias">
+          <option value="Luz"><option value="Agua"><option value="Internet"><option value="Alquiler">
+          <option value="Gas"><option value="Teléfono"><option value="Comida"><option value="Mercado">
+          <option value="Transporte"><option value="Salud"><option value="Educación"><option value="Ropa">
+          <option value="Entretenimiento"><option value="Café"><option value="Snacks"><option value="Delivery">
+          <option value="Taxi"><option value="Otros">
+        </datalist>
+        <datalist id="lista-fuentes">
+          <option value="Sueldo"><option value="Negocio"><option value="Alquiler cobrado">
+          <option value="Pensión"><option value="Préstamo recibido"><option value="Otros">
+        </datalist>
+      </section>
+
+      <section id="tab-deudas" class="tab" hidden>
+        <h2>Deudas e hipotecas</h2>
+        <div class="grid-kpi">
+          <div class="tarjeta kpi"><span>Te falta pagar</span><strong id="deu-falta" class="negativo">—</strong></div>
+          <div class="tarjeta kpi"><span>Cuotas al mes</span><strong id="deu-cuotas">—</strong></div>
+        </div>
+        <p class="muted">Las cuotas aparecen solas cada mes en <strong>📅 Pagos</strong>. Al tocar
+          <strong>Pagar</strong> ahí, avanza el progreso de la deuda.</p>
+
+        <button type="button" id="btn-nueva-deuda" class="btn btn-primario solo-editor">+ Agregar deuda</button>
+
+        <form id="form-deuda" class="tarjeta solo-editor form-mov" hidden novalidate>
+          <h3 id="deuda-titulo">Nueva deuda</h3>
+          <label>Nombre
+            <input type="text" id="deuda-nombre" maxlength="80" placeholder="Ej.: Hipoteca BCP" required>
+          </label>
+          <label>Monto total del préstamo
+            <span class="fila">
+              <select id="deuda-moneda" aria-label="Moneda">
+                <option value="PEN">S/</option>
+                <option value="USD">$</option>
+              </select>
+              <input type="number" id="deuda-total" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+            </span>
+          </label>
+          <label>Cuota mensual
+            <input type="number" id="deuda-cuota" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+          </label>
+          <label>Tasa de interés anual (%)
+            <input type="number" id="deuda-tasa" inputmode="decimal" step="0.01" min="0" placeholder="Ej.: 9.5">
+          </label>
+          <label>Número total de cuotas
+            <input type="number" id="deuda-totales" inputmode="numeric" min="1" step="1" placeholder="Ej.: 240" required>
+          </label>
+          <label>Cuotas que ya pagaste antes de hoy
+            <input type="number" id="deuda-previas" inputmode="numeric" min="0" step="1" value="0" required>
+          </label>
+          <label>Día de pago de cada mes
+            <input type="number" id="deuda-dia" inputmode="numeric" min="1" max="31" placeholder="Ej.: 15" required>
+          </label>
+          <label id="deuda-inicio-campo">¿Desde qué mes la registra la app?
+            <select id="deuda-inicio">
+              <option value="actual">Este mes (todavía no pagué la cuota de este mes)</option>
+              <option value="siguiente">El próximo mes (la de este mes ya está pagada)</option>
+            </select>
+          </label>
+          <p id="deuda-mensaje" class="mensaje" hidden></p>
+          <button type="submit" class="btn btn-primario">Guardar</button>
+          <button type="button" id="btn-cancelar-deuda" class="btn btn-secundario">Cancelar</button>
+        </form>
+
+        <ul id="lista-deudas" class="lista-mov"></ul>
+      </section>
+
+      <section id="tab-calendario" class="tab" hidden>
+        <h2 class="titulo-pagina">Calendario de <span class="titulo-mes"></span></h2>
+        <div class="cal-grid">
+        <div class="cal-principal">
+        <div class="tarjeta calendario">
+          <div class="cal-semana">
+            <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+          </div>
+          <div id="cal-dias" class="cal-dias"></div>
+          <div class="leyenda cal-leyenda">
+            <span><i class="punto rojo"></i>Pago vencido</span>
+            <span><i class="punto amarillo"></i>Vence pronto</span>
+            <span><i class="punto gris"></i>Pago por venir</span>
+            <span><i class="punto verde"></i>Pagado</span>
+            <span><b class="mini positivo">+</b> ingresos · <b class="mini negativo">−</b> gastos del día</span>
+          </div>
+        </div>
+
+        <div id="cal-detalle" class="tarjeta cal-detalle">
+          <h3 id="cal-detalle-titulo"></h3>
+          <p class="detalle-sub" id="cal-sub-pagos" hidden>Pagos que vencen este día</p>
+          <ul id="cal-detalle-pagos" class="lista-pagos compacta"></ul>
+          <p class="detalle-sub" id="cal-sub-movs" hidden>Movimientos registrados</p>
+          <ul id="cal-detalle-movs" class="lista-compacta"></ul>
+        </div>
+        </div>
+
+        <aside class="cal-lateral">
+        <div class="titulo-con-boton">
+          <h2>Pagos del mes</h2>
+          <button type="button" id="ir-fijos" class="btn-link-chico">Mis gastos fijos ↓</button>
+        </div>
+        <p class="muted pagos-ayuda">Gastos fijos y cuotas de deudas. Toca <strong>Pagar</strong> cuando lo pagues y se descuenta como gasto.</p>
+        <div id="lista-pagos-mes" class="pagos-grupos"></div>
+        </aside>
+        </div>
+
+        <h2 id="seccion-fijos">Mis gastos fijos</h2>
+        <p class="muted">Se repiten cada mes automáticamente.</p>
+        <button type="button" id="btn-nuevo-fijo" class="btn btn-primario solo-editor">+ Agregar gasto fijo</button>
+
+        <form id="form-fijo" class="tarjeta solo-editor form-mov" hidden novalidate>
+          <h3 id="fijo-titulo">Nuevo gasto fijo</h3>
+          <label>Nombre
+            <input type="text" id="fijo-descripcion" maxlength="80" placeholder="Ej.: Alquiler del depa" required>
+          </label>
+          <label>Categoría
+            <input type="text" id="fijo-categoria" list="lista-categorias" maxlength="50" placeholder="Ej.: Alquiler" required>
+          </label>
+          <label>Monto
+            <span class="fila">
+              <select id="fijo-moneda" aria-label="Moneda">
+                <option value="PEN">S/</option>
+                <option value="USD">$</option>
+              </select>
+              <input type="number" id="fijo-monto" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+            </span>
+          </label>
+          <p class="etiqueta-campo">¿Cada cuánto se paga?</p>
+          <div class="selector-tipo" id="fijo-frecuencia" role="group" aria-label="Frecuencia">
+            <button type="button" data-frecuencia="mensual" class="activo">Mensual</button>
+            <button type="button" data-frecuencia="semanal">Semanal</button>
+          </div>
+          <label id="campo-dia-mes">Día de pago de cada mes
+            <input type="number" id="fijo-dia" inputmode="numeric" min="1" max="31" placeholder="Ej.: 5">
+          </label>
+          <label id="campo-dia-semana" hidden>Día de la semana
+            <select id="fijo-dia-semana">
+              <option value="1">Lunes</option>
+              <option value="2">Martes</option>
+              <option value="3">Miércoles</option>
+              <option value="4">Jueves</option>
+              <option value="5">Viernes</option>
+              <option value="6">Sábado</option>
+              <option value="7">Domingo</option>
+            </select>
+          </label>
+          <p id="fijo-ayuda-semanal" class="muted" hidden>Se crea un pago cada semana: 4 o 5 veces al mes.</p>
+          <p id="fijo-mensaje" class="mensaje" hidden></p>
+          <button type="submit" class="btn btn-primario">Guardar</button>
+          <button type="button" id="btn-cancelar-fijo" class="btn btn-secundario">Cancelar</button>
+        </form>
+
+        <ul id="lista-fijos" class="lista-mov"></ul>
+      </section>
+
+      <!-- ========== PRESUPUESTOS Y METAS ========== -->
+      <section id="tab-metas" class="tab" hidden>
+        <h2>Presupuesto por categoría</h2>
+        <p class="muted">Pon un límite al mes por categoría. Te avisamos al pasar el 80%.</p>
+        <button type="button" id="btn-nuevo-pres" class="btn btn-primario solo-editor">+ Agregar presupuesto</button>
+
+        <form id="form-pres" class="tarjeta solo-editor form-mov" hidden novalidate>
+          <h3 id="pres-titulo">Nuevo presupuesto</h3>
+          <label>Categoría
+            <input type="text" id="pres-categoria" list="lista-categorias" maxlength="50" placeholder="Ej.: Comida" required>
+          </label>
+          <label>Límite al mes
+            <span class="fila">
+              <select id="pres-moneda" aria-label="Moneda">
+                <option value="PEN">S/</option>
+                <option value="USD">$</option>
+              </select>
+              <input type="number" id="pres-limite" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+            </span>
+          </label>
+          <p id="pres-mensaje" class="mensaje" hidden></p>
+          <button type="submit" class="btn btn-primario">Guardar</button>
+          <button type="button" id="btn-cancelar-pres" class="btn btn-secundario">Cancelar</button>
+        </form>
+
+        <ul id="lista-pres" class="lista-mov"></ul>
+
+        <h2>Metas de ahorro</h2>
+        <button type="button" id="btn-nueva-meta" class="btn btn-primario solo-editor">+ Agregar meta</button>
+
+        <form id="form-meta" class="tarjeta solo-editor form-mov" hidden novalidate>
+          <h3 id="meta-titulo">Nueva meta</h3>
+          <label>Nombre
+            <input type="text" id="meta-nombre" maxlength="80" placeholder="Ej.: Viaje a Cusco" required>
+          </label>
+          <label>¿Cuánto quieres juntar?
+            <span class="fila">
+              <select id="meta-moneda" aria-label="Moneda">
+                <option value="PEN">S/</option>
+                <option value="USD">$</option>
+              </select>
+              <input type="number" id="meta-objetivo" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+            </span>
+          </label>
+          <label id="meta-ahorrado-campo">¿Cuánto tienes ya ahorrado?
+            <input type="number" id="meta-ahorrado" inputmode="decimal" step="0.01" min="0" value="0">
+          </label>
+          <label>Fecha objetivo (opcional)
+            <input type="date" id="meta-fecha">
+          </label>
+          <p id="meta-mensaje" class="mensaje" hidden></p>
+          <button type="submit" class="btn btn-primario">Guardar</button>
+          <button type="button" id="btn-cancelar-meta" class="btn btn-secundario">Cancelar</button>
+        </form>
+
+        <ul id="lista-metas" class="lista-mov"></ul>
+      </section>
+
+      <!-- ========== GRÁFICOS ========== -->
+      <section id="tab-graficos" class="tab" hidden>
+        <div id="caja-reporte" class="tarjeta reporte">
+          <h3>📄 Reporte de cuenta</h3>
+          <p class="muted">Descarga el reporte del mes que estás viendo (<strong class="reporte-mes"></strong>)
+            con resumen, movimientos, pagos, deudas, presupuestos, metas y gráficos.</p>
+          <div class="botones-reporte">
+            <button type="button" class="btn btn-primario" data-exportar="pdf">Descargar PDF</button>
+            <button type="button" class="btn btn-secundario" data-exportar="excel">Descargar Excel</button>
+          </div>
+          <button type="button" class="btn-link" data-exportar="csv">Respaldo en CSV (todos los movimientos)</button>
+          <p id="reporte-mensaje" class="mensaje" hidden></p>
+        </div>
+
+        <h2 class="titulo-pagina">Gráficos y análisis</h2>
+        <p class="muted">En la moneda elegida arriba. La evolución muestra los 6 meses hasta el mes que estás viendo.</p>
+
+        <div class="graf-grid">
+          <div class="tarjeta grafico graf-dona">
+            <h3>Gastos por categoría · <span id="graf-cat-mes"></span></h3>
+            <div class="dona-cont">
+              <div class="lienzo dona"><canvas id="graf-categorias" aria-label="Gastos por categoría del mes" role="img"></canvas></div>
+              <ul id="leyenda-cat" class="leyenda-dona"></ul>
+            </div>
+            <p class="total-gastado">Total gastado: <strong id="graf-total" class="negativo">—</strong></p>
+            <details><summary>Ver datos en tabla</summary><div id="tabla-categorias"></div></details>
+          </div>
+
+          <div class="graf-der">
+            <div class="tarjeta grafico">
+              <h3>Evolución de ingresos y gastos</h3>
+              <div class="lienzo"><canvas id="graf-evolucion" aria-label="Ingresos y gastos de los últimos 6 meses" role="img"></canvas></div>
+              <details><summary>Ver datos en tabla</summary><div id="tabla-evolucion"></div></details>
+            </div>
+            <div class="destacados">
+              <div class="tarjeta destacado"><span class="d-ico" aria-hidden="true">🏷️</span>
+                <span><small>Categoría con más gasto</small><strong id="dest-cat">—</strong><small id="dest-cat-monto"></small></span></div>
+              <div class="tarjeta destacado"><span class="d-ico" aria-hidden="true">📅</span>
+                <span><small>Día de mayor gasto</small><strong id="dest-dia">—</strong><small id="dest-dia-monto"></small></span></div>
+              <div class="tarjeta destacado"><span class="d-ico" aria-hidden="true">📈</span>
+                <span><small>Gastos vs. mes anterior</small><strong id="dest-cambio">—</strong><small id="dest-cambio-txt"></small></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tarjeta grafico">
+          <h3>Tipos de gasto por mes</h3>
+          <div class="lienzo"><canvas id="graf-tipos" aria-label="Gastos fijos, variables y hormiga por mes" role="img"></canvas></div>
+          <details><summary>Ver datos en tabla</summary><div id="tabla-tipos"></div></details>
+        </div>
+      </section>
+
+      <section id="tab-mas" class="tab" hidden>
+        <h2>Mi cuenta</h2>
+        <div class="tarjeta">
+          <p><strong>Nombre:</strong> <span id="cuenta-nombre"></span>
+            <button type="button" id="btn-cambiar-nombre" class="btn-link" style="display:inline;width:auto;margin:0;padding:0 .3rem">Cambiar</button></p>
+          <p><strong>Correo:</strong> <span id="cuenta-email"></span></p>
+          <p><strong>Rol:</strong> <span id="cuenta-rol"></span></p>
+          <button type="button" class="btn btn-secundario btn-salir">Cerrar sesión</button>
+        </div>
+
+        <h2>Personas del hogar</h2>
+        <div class="tarjeta">
+          <ul id="lista-miembros" class="lista"></ul>
+
+          <form id="form-miembro" class="solo-admin" novalidate>
+            <h3>Agregar persona</h3>
+            <p class="muted">La persona primero debe crear su cuenta en esta app.</p>
+            <label>Correo
+              <input type="email" id="miembro-email" inputmode="email" required>
+            </label>
+            <label>Permiso
+              <select id="miembro-rol">
+                <option value="editor">Editor (agrega y edita)</option>
+                <option value="lector">Solo lectura</option>
+                <option value="admin">Administrador (todo)</option>
+              </select>
+            </label>
+            <p id="miembro-mensaje" class="mensaje" hidden></p>
+            <button type="submit" class="btn btn-primario">Agregar</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav-inferior">
+      <button type="button" data-tab="resumen" class="activo"><svg class="icono"><use href="#i-inicio"/></svg>Resumen</button>
+      <button type="button" data-tab="movimientos"><svg class="icono"><use href="#i-registro"/></svg>Registro</button>
+      <button type="button" data-tab="calendario"><svg class="icono"><use href="#i-calendario"/></svg>Calendario</button>
+      <button type="button" data-tab="graficos"><svg class="icono"><use href="#i-graficos"/></svg>Gráficos</button>
+      <button type="button" data-tab="metas"><svg class="icono"><use href="#i-metas"/></svg>Metas</button>
+      <button type="button" data-tab="deudas"><svg class="icono"><use href="#i-deudas"/></svg>Deudas</button>
+      <button type="button" data-tab="mas" class="solo-escritorio"><svg class="icono"><use href="#i-miembros"/></svg>Miembros</button>
+    </nav>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
