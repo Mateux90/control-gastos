@@ -25,6 +25,28 @@
       <symbol id="i-izq" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
       <symbol id="i-der" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
       <symbol id="i-abajo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <!-- Ahorrín, el chanchito alcancía -->
+      <symbol id="chanchito" viewBox="0 0 64 64">
+        <circle class="ch-moneda" cx="32" cy="9" r="5.5" fill="#f6c445" stroke="#c98d12" stroke-width="1.5"/>
+        <path d="M30.5 7v4M33.5 7v4" stroke="#c98d12" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M14 24 L17 11 L27 20 Z" fill="#f48fb1" stroke="#d9698f" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M50 24 L47 11 L37 20 Z" fill="#f48fb1" stroke="#d9698f" stroke-width="1.5" stroke-linejoin="round"/>
+        <rect x="17" y="47" width="7" height="10" rx="3" fill="#f48fb1" stroke="#d9698f" stroke-width="1.5"/>
+        <rect x="40" y="47" width="7" height="10" rx="3" fill="#f48fb1" stroke="#d9698f" stroke-width="1.5"/>
+        <path d="M55 36 c5 -1 5 -7 1 -6 c-3 1 -1 5 2 3" fill="none" stroke="#d9698f" stroke-width="1.8" stroke-linecap="round"/>
+        <ellipse cx="32" cy="37" rx="23" ry="18" fill="#f9b4cc" stroke="#d9698f" stroke-width="1.8"/>
+        <rect x="26.5" y="20" width="11" height="3" rx="1.5" fill="#c2577d"/>
+        <ellipse cx="20" cy="40" rx="3.5" ry="2.2" fill="#f48fb1" opacity=".8"/>
+        <ellipse cx="44" cy="40" rx="3.5" ry="2.2" fill="#f48fb1" opacity=".8"/>
+        <circle cx="24" cy="32" r="2.8" fill="#3a2a33"/>
+        <circle cx="40" cy="32" r="2.8" fill="#3a2a33"/>
+        <circle cx="25" cy="31" r=".9" fill="#fff"/>
+        <circle cx="41" cy="31" r=".9" fill="#fff"/>
+        <ellipse cx="32" cy="42" rx="8" ry="5.5" fill="#f48fb1" stroke="#d9698f" stroke-width="1.5"/>
+        <ellipse cx="29.2" cy="42" rx="1.4" ry="2.1" fill="#c2577d"/>
+        <ellipse cx="34.8" cy="42" rx="1.4" ry="2.1" fill="#c2577d"/>
+        <path d="M28 49 q4 3 8 0" fill="none" stroke="#c2577d" stroke-width="1.5" stroke-linecap="round"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -303,6 +325,9 @@
             <button type="button" class="link-pendientes" data-ir-pagos>
               Falta pagar <span id="res-pendientes">—</span> ›
             </button>
+            <button type="button" class="link-pendientes por-cobrar" id="linea-por-cobrar" data-ir-pagos hidden>
+              Por cobrar <span id="res-por-cobrar">—</span> ›
+            </button>
           </div>
         </div>
 
@@ -358,12 +383,6 @@
             <ul id="res-metas" class="mini-metas"></ul>
           </div>
 
-          <div class="panel">
-            <h2>Gastos hormiga</h2>
-            <p>Total del mes: <strong id="res-hormiga-total" class="negativo">—</strong></p>
-            <p class="muted">Lo que más se repite:</p>
-            <ol id="res-hormiga-top" class="top-hormiga"></ol>
-          </div>
         </div>
         </div>
       </section>
@@ -408,10 +427,6 @@
             <input type="text" id="mov-categoria" list="lista-categorias" maxlength="50" placeholder="O escribe otra (ej.: Comida)">
             <p class="muted nota-fijos">Los gastos fijos (luz, agua, alquiler…) se pagan desde
               <button type="button" class="btn-link-chico" data-tab-ir="calendario">📅 Calendario</button>.</p>
-            <label class="check">
-              <input type="checkbox" id="mov-hormiga">
-              <span>Gasto hormiga <small class="muted">(pequeño y frecuente: café, snacks, taxi…)</small></span>
-            </label>
           </div>
 
           <label>Nota (opcional)
@@ -444,7 +459,6 @@
             <button type="button" data-filtro="egreso">Gastos</button>
             <button type="button" data-filtro="fijo">Fijos</button>
             <button type="button" data-filtro="variable">Variables</button>
-            <button type="button" data-filtro="hormiga">Hormiga</button>
           </div>
           <ul id="lista-mov" class="lista-mov"></ul>
           <div class="tabla-scroll">
@@ -563,17 +577,21 @@
         </aside>
         </div>
 
-        <h2 id="seccion-fijos">Mis gastos fijos</h2>
-        <p class="muted">Se repiten cada mes automáticamente.</p>
-        <button type="button" id="btn-nuevo-fijo" class="btn btn-primario solo-editor">+ Agregar gasto fijo</button>
+        <h2 id="seccion-fijos">Gastos e ingresos fijos</h2>
+        <p class="muted">Se repiten solos cada mes (o cada semana): recibos, alquiler, sueldo, pensión…</p>
+        <button type="button" id="btn-nuevo-fijo" class="btn btn-primario solo-editor">+ Agregar fijo</button>
 
         <form id="form-fijo" class="tarjeta solo-editor form-mov" hidden novalidate>
-          <h3 id="fijo-titulo">Nuevo gasto fijo</h3>
+          <h3 id="fijo-titulo">Nuevo fijo</h3>
+          <div class="selector-tipo" id="fijo-tipo" role="group" aria-label="Gasto o ingreso">
+            <button type="button" data-tipo-fijo="gasto" class="activo">Gasto fijo</button>
+            <button type="button" data-tipo-fijo="ingreso">Ingreso fijo</button>
+          </div>
           <label>Nombre
             <input type="text" id="fijo-descripcion" maxlength="80" placeholder="Ej.: Alquiler del depa" required>
           </label>
-          <label>Categoría
-            <input type="text" id="fijo-categoria" list="lista-categorias" maxlength="50" placeholder="Ej.: Alquiler" required>
+          <label id="campo-fijo-categoria">Categoría
+            <input type="text" id="fijo-categoria" list="lista-categorias" maxlength="50" placeholder="Ej.: Alquiler">
           </label>
           <label>Monto
             <span class="fila">
@@ -584,12 +602,12 @@
               <input type="number" id="fijo-monto" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
             </span>
           </label>
-          <p class="etiqueta-campo">¿Cada cuánto se paga?</p>
+          <p class="etiqueta-campo" id="fijo-pregunta-frecuencia">¿Cada cuánto se paga?</p>
           <div class="selector-tipo" id="fijo-frecuencia" role="group" aria-label="Frecuencia">
             <button type="button" data-frecuencia="mensual" class="activo">Mensual</button>
             <button type="button" data-frecuencia="semanal">Semanal</button>
           </div>
-          <label id="campo-dia-mes">Día de pago de cada mes
+          <label id="campo-dia-mes"><span id="fijo-etiqueta-dia">Día de pago de cada mes</span>
             <input type="number" id="fijo-dia" inputmode="numeric" min="1" max="31" placeholder="Ej.: 5">
           </label>
           <label id="campo-dia-semana" hidden>Día de la semana
@@ -717,7 +735,7 @@
 
         <div class="tarjeta grafico">
           <h3>Tipos de gasto por mes</h3>
-          <div class="lienzo"><canvas id="graf-tipos" aria-label="Gastos fijos, variables y hormiga por mes" role="img"></canvas></div>
+          <div class="lienzo"><canvas id="graf-tipos" aria-label="Gastos fijos y variables por mes" role="img"></canvas></div>
           <details><summary>Ver datos en tabla</summary><div id="tabla-tipos"></div></details>
         </div>
       </section>
@@ -729,6 +747,7 @@
             <button type="button" id="btn-cambiar-nombre" class="btn-link" style="display:inline;width:auto;margin:0;padding:0 .3rem">Cambiar</button></p>
           <p><strong>Correo:</strong> <span id="cuenta-email"></span></p>
           <p><strong>Rol:</strong> <span id="cuenta-rol"></span></p>
+          <button type="button" class="btn btn-secundario" data-ver-tutorial>🐷 Ver el tutorial otra vez</button>
           <button type="button" class="btn btn-secundario btn-salir">Cerrar sesión</button>
         </div>
 
@@ -765,6 +784,53 @@
       <button type="button" data-tab="deudas"><svg class="icono"><use href="#i-deudas"/></svg>Deudas</button>
       <button type="button" data-tab="mas" class="solo-escritorio"><svg class="icono"><use href="#i-miembros"/></svg>Miembros</button>
     </nav>
+
+    <!-- ===== Ahorrín, el chanchito alcancía ===== -->
+    <button type="button" id="btn-chanchito" class="btn-chanchito" aria-haspopup="menu" aria-expanded="false" aria-label="Ahorrín: tutorial y asistente">
+      <svg class="chanchito" aria-hidden="true"><use href="#chanchito"/></svg>
+    </button>
+    <div id="menu-chanchito" class="menu-chanchito" role="menu" hidden>
+      <p class="mc-saludo">¡Hola! Soy <strong>Ahorrín</strong> 🐷 ¿En qué te ayudo?</p>
+      <button type="button" role="menuitem" data-abrir-asistente>💬 Preguntarme sobre tus gastos</button>
+      <button type="button" role="menuitem" data-ver-tutorial>🧭 Ver el tutorial</button>
+    </div>
+
+    <!-- Asistente (preguntas sobre tus gastos) -->
+    <section id="panel-asistente" class="panel-asistente" role="dialog" aria-label="Asistente Ahorrín" hidden>
+      <header class="pa-cabecera">
+        <svg class="chanchito mini" aria-hidden="true"><use href="#chanchito"/></svg>
+        <div><strong>Ahorrín</strong><small>Responde con los datos de tu hogar</small></div>
+        <button type="button" class="pa-cerrar" data-cerrar-asistente aria-label="Cerrar">✕</button>
+      </header>
+      <div id="pa-mensajes" class="pa-mensajes" aria-live="polite"></div>
+      <div class="pa-sugerencias" id="pa-sugerencias">
+        <button type="button" data-pregunta="¿En qué gasté más este mes?">¿En qué gasté más este mes?</button>
+        <button type="button" data-pregunta="¿Cómo voy comparado con el mes pasado?">¿Cómo voy vs. el mes pasado?</button>
+        <button type="button" data-pregunta="Dame 3 consejos para ahorrar según mis gastos">3 consejos para ahorrar</button>
+      </div>
+      <form id="pa-form" class="pa-form">
+        <input type="text" id="pa-pregunta" maxlength="400" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Tu pregunta">
+        <button type="submit" class="btn-mini pagar">Enviar</button>
+      </form>
+    </section>
+
+    <!-- Tutorial -->
+    <div id="tutorial" class="tutorial" hidden>
+      <div class="tu-foco" id="tu-foco"></div>
+      <div class="tu-globo" id="tu-globo" role="dialog" aria-live="polite" aria-labelledby="tu-titulo">
+        <svg class="chanchito tu-chanchito" aria-hidden="true"><use href="#chanchito"/></svg>
+        <div class="tu-texto">
+          <strong id="tu-titulo"></strong>
+          <p id="tu-cuerpo"></p>
+        </div>
+        <div class="tu-pie">
+          <span id="tu-paso" class="tu-paso"></span>
+          <button type="button" class="tu-saltar" data-tu="saltar">Saltar</button>
+          <button type="button" class="tu-atras" data-tu="atras">Atrás</button>
+          <button type="button" class="tu-sig" data-tu="siguiente">Siguiente</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

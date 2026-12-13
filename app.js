@@ -355,6 +355,7 @@ function mostrarApp() {
   cargarDeudas();
   cargarPresupuestos();
   cargarMetas();
+  tutorialPrimeraVez();
 }
 
 const menosMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -543,7 +544,8 @@ async function cargarDatosMes() {
   }
   estado.movimientos = movs.data;
   estado.pagosMes = pagos.error ? [] : pagos.data;
-  estado.pendientes = estado.pagosMes.filter((p) => !p.pagado);
+  estado.pendientes = estado.pagosMes.filter((p) => !p.pagado && p.tipo !== "ingreso");
+  estado.porCobrar = estado.pagosMes.filter((p) => !p.pagado && p.tipo === "ingreso");
   renderResumen();
   renderMovimientos();
   renderPagosMes();
@@ -922,7 +924,7 @@ function renderCalendario() {
     const clases = ["cal-dia", iso === hoyISO ? "hoy" : "", iso === estado.diaElegido ? "elegido" : ""].join(" ");
     // En computadora: etiquetas con el nombre y monto de cada pago (máx. 2) y los totales del día.
     const etiquetas = info.pagos.slice(0, 2).map((p) =>
-      `<span class="evento ${estadoPago(p).color || "gris"}">${escaparHTML(dinero(p.monto, p.moneda))}<small>${escaparHTML(p.descripcion.replace(/\s*\(cuota.*\)$/, ""))}</small></span>`).join("")
+      `<span class="evento ${estadoPago(p).color || "gris"} ${p.tipo === "ingreso" ? "cobro" : ""}">${p.tipo === "ingreso" ? "+" : ""}${escaparHTML(dinero(p.monto, p.moneda))}<small>${escaparHTML(p.descripcion.replace(/\s*\(cuota.*\)$/, ""))}</small></span>`).join("")
       + (info.pagos.length > 2 ? `<span class="evento-mas">+${info.pagos.length - 2} más</span>` : "");
     html += `<button type="button" class="${clases}" data-dia="${iso}" aria-label="${escaparHTML(fechaLarga(iso))}">
       <span class="num">${d}</span>
@@ -968,7 +970,7 @@ function itemMovCompactoHTML(m) {
   const titulo = esIngreso ? (m.fuente || "Ingreso") : m.categoria;
   const ico = esIngreso ? "💰" : (ICONOS_CATEGORIA[m.categoria.trim().toLowerCase()] || "🧾");
   const quien = m.creado_por === estado.usuario.id ? "ti" : (estado.nombres[m.creado_por] || "otra persona").split(" ")[0];
-  const tipo = esIngreso ? "Ingreso" : m.es_hormiga ? "Hormiga" : m.clase === "fijo" ? "Fijo" : "Variable";
+  const tipo = esIngreso ? "Ingreso" : m.clase === "fijo" ? "Fijo" : "Variable";
   const detalle = [m.nota, `por ${quien}`].filter(Boolean).join(" · ");
   return `<li>
     <span class="c-ico" aria-hidden="true">${ico}</span>
@@ -1037,8 +1039,8 @@ async function cargarGraficos() {
   }
   tablaDatos("#tabla-evolucion", ["Mes", "Ingresos", "Gastos", "Saldo"],
     meses.map((f, i) => [nombreMesLargo(f), valores[i].ing, valores[i].gas, valores[i].ing - valores[i].gas]));
-  tablaDatos("#tabla-tipos", ["Mes", "Fijos", "Variables", "Hormiga"],
-    meses.map((f, i) => [nombreMesLargo(f), valores[i].fijo, valores[i].variable, valores[i].hormiga]));
+  tablaDatos("#tabla-tipos", ["Mes", "Fijos", "Variables"],
+    meses.map((f, i) => [nombreMesLargo(f), valores[i].fijo, valores[i].variable]));
   $("#graf-cat-mes").textContent = nombreMesLargo(estado.mes);
   tablaDatos("#tabla-categorias", ["Categoría", "Gasto"], orden);
 }
@@ -1067,7 +1069,6 @@ function definicionesGraficos({ etiquetas, valores, orden }) {
       series: [
         { label: "Fijos", data: valores.map((v) => v.fijo), backgroundColor: COLORES.serie1 },
         { label: "Variables", data: valores.map((v) => v.variable), backgroundColor: COLORES.serie2 },
-        { label: "Hormiga", data: valores.map((v) => v.hormiga), backgroundColor: COLORES.serie3 },
       ],
     },
   ];
@@ -1132,7 +1133,7 @@ async function datosGraficos() {
   const hasta = new Date(fin.getFullYear(), fin.getMonth() + 1, 1);
 
   const { data, error } = await sb.from("movimientos")
-    .select("tipo, clase, es_hormiga, categoria, monto, moneda, fecha")
+    .select("tipo, clase, categoria, monto, moneda, fecha")
     .eq("hogar_id", estado.hogar.id)
     .eq("moneda", estado.moneda)
     .gte("fecha", aISO(inicio)).lt("fecha", aISO(hasta));
@@ -1141,7 +1142,7 @@ async function datosGraficos() {
   // Seis meses, aunque alguno no tenga datos.
   const meses = Array.from({ length: 6 }, (_, i) => new Date(inicio.getFullYear(), inicio.getMonth() + i, 1));
   const clave = (f) => aISO(f).slice(0, 7);
-  const filas = Object.fromEntries(meses.map((f) => [clave(f), { ing: 0, gas: 0, fijo: 0, variable: 0, hormiga: 0 }]));
+  const filas = Object.fromEntries(meses.map((f) => [clave(f), { ing: 0, gas: 0, fijo: 0, variable: 0 }]));
   for (const mv of data) {
     const r = filas[mv.fecha.slice(0, 7)];
     if (!r) continue;
@@ -1149,7 +1150,6 @@ async function datosGraficos() {
     if (mv.tipo === "ingreso") { r.ing += n; continue; }
     r.gas += n;
     if (mv.clase === "fijo") r.fijo += n;
-    else if (mv.es_hormiga) r.hormiga += n;
     else r.variable += n;
   }
   const etiquetas = meses.map((f) => nombreMesCorto(f) + (f.getMonth() === 0 || f === meses[0] ? " " + String(f.getFullYear()).slice(2) : ""));
@@ -1299,8 +1299,14 @@ function diasHasta(texto) {
 }
 
 function estadoPago(p) {
-  if (p.pagado) return { color: "verde", texto: "✓ Pagado" };
   const dias = diasHasta(p.fecha_venc);
+  if (p.tipo === "ingreso") {
+    if (p.pagado) return { color: "verde", texto: "✓ Cobrado" };
+    if (dias < 0) return { color: "amarillo", texto: `Debió llegar hace ${-dias} ${dias === -1 ? "día" : "días"}` };
+    if (dias === 0) return { color: "amarillo", texto: "Llega hoy" };
+    return { color: "", texto: dias === 1 ? "Llega mañana" : `Llega en ${dias} días` };
+  }
+  if (p.pagado) return { color: "verde", texto: "✓ Pagado" };
   if (dias < 0) return { color: "rojo", texto: `Venció hace ${-dias} ${dias === -1 ? "día" : "días"}` };
   if (dias === 0) return { color: "amarillo", texto: "Vence hoy" };
   if (dias === 1) return { color: "amarillo", texto: "Vence mañana" };
@@ -1311,12 +1317,14 @@ function estadoPago(p) {
 function renderPagosMes() {
   const lista = $("#lista-pagos-mes");
   if (!estado.pagosMes.length) {
-    lista.innerHTML = `<li class="vacio">No hay pagos fijos este mes. Agrégalos abajo en «Mis gastos fijos».</li>`;
+    lista.innerHTML = `<p class="vacio">No hay pagos ni cobros fijos este mes. Agrégalos abajo en «Gastos e ingresos fijos».</p>`;
     return;
   }
-  // Dos grupos desplegables: pendientes (abierto) y pagados (cerrado), en filas compactas.
-  const pendientes = estado.pagosMes.filter((p) => !p.pagado);
+  // Grupos desplegables: por pagar (abierto), por cobrar (abierto) y listos (cerrado), en filas compactas.
+  const pendientes = estado.pagosMes.filter((p) => !p.pagado && p.tipo !== "ingreso");
+  const porCobrar = estado.pagosMes.filter((p) => !p.pagado && p.tipo === "ingreso");
   const pagados = estado.pagosMes.filter((p) => p.pagado);
+  const hayIngresos = estado.pagosMes.some((p) => p.tipo === "ingreso");
   const total = (l) => {
     const porMoneda = {};
     l.forEach((p) => { porMoneda[p.moneda] = (porMoneda[p.moneda] || 0) + Number(p.monto); });
@@ -1332,13 +1340,14 @@ function renderPagosMes() {
       </summary>
       <ul class="lista-pagos compacta">${items.length
         ? items.map(itemPagoCompactoHTML).join("")
-        : `<li class="vacio">${clave === "pendientes" ? "¡Todo pagado este mes! 🎉" : "Todavía no pagaste nada este mes."}</li>`}</ul>
+        : `<li class="vacio">${clave === "pendientes" ? "¡Todo pagado este mes! 🎉" : clave === "cobrar" ? "Ya cobraste todo lo de este mes. 🎉" : "Todavía no hay nada pagado ni cobrado este mes."}</li>`}</ul>
     </details>`;
 
   lista.innerHTML =
     grupo("pendientes", "Por pagar", pendientes, estado.grupoAbierto.pendientes,
       vencidos ? ` <span class="g-alerta">${vencidos} ${vencidos === 1 ? "vencido" : "vencidos"}</span>` : "")
-    + grupo("pagados", "Pagados", pagados, estado.grupoAbierto.pagados);
+    + (hayIngresos ? grupo("cobrar", "Por cobrar", porCobrar, estado.grupoAbierto.cobrar ?? true) : "")
+    + grupo("pagados", hayIngresos ? "Pagados y cobrados" : "Pagados", pagados, estado.grupoAbierto.pagados);
 }
 
 /** Fila compacta de un pago: estado, nombre, fecha, monto y un botón pequeño. */
@@ -1346,16 +1355,17 @@ function itemPagoCompactoHTML(p) {
   const e = estadoPago(p);
   const nombre = p.descripcion.replace(/\s*\(cuota (\d+) de (\d+)\)$/, "");
   const cuota = (p.descripcion.match(/\(cuota (\d+) de (\d+)\)$/) || []).slice(1);
+  const ingreso = p.tipo === "ingreso";
   const boton = p.pagado
-    ? `<button type="button" class="solo-editor btn-mini" data-desmarcar="${escaparHTML(p.id)}" title="Quitar el pago">Desmarcar</button>`
-    : `<button type="button" class="solo-editor btn-mini pagar" data-pagar="${escaparHTML(p.id)}">Pagar</button>`;
-  return `<li class="${e.color || "gris"}">
+    ? `<button type="button" class="solo-editor btn-mini" data-desmarcar="${escaparHTML(p.id)}" title="${ingreso ? "Quitar el cobro" : "Quitar el pago"}">Desmarcar</button>`
+    : `<button type="button" class="solo-editor btn-mini pagar ${ingreso ? "cobrar" : ""}" data-pagar="${escaparHTML(p.id)}">${ingreso ? "Cobrado" : "Pagar"}</button>`;
+  return `<li class="${e.color || "gris"} ${ingreso ? "es-ingreso" : ""}">
     <span class="p-punto" aria-hidden="true"></span>
     <span class="p-info">
       <strong>${escaparHTML(nombre)}</strong>
       <small>${escaparHTML(fechaCorta(p.fecha_venc))}${cuota.length ? ` · cuota ${cuota[0]}/${cuota[1]}` : ""} · <span class="p-estado">${escaparHTML(e.texto)}</span></small>
     </span>
-    <span class="p-monto">${escaparHTML(dinero(p.monto, p.moneda))}</span>
+    <span class="p-monto ${ingreso ? "positivo" : ""}">${ingreso ? "+" : ""}${escaparHTML(dinero(p.monto, p.moneda))}</span>
     ${boton}
   </li>`;
 }
@@ -1384,22 +1394,23 @@ function itemPagoHTML(p) {
 function renderFijos() {
   const lista = $("#lista-fijos");
   if (!estado.fijos.length) {
-    lista.innerHTML = `<li class="vacio">Todavía no tienes gastos fijos.</li>`;
+    lista.innerHTML = `<li class="vacio">Todavía no tienes gastos ni ingresos fijos.</li>`;
     return;
   }
   lista.innerHTML = estado.fijos.map((f) => {
     const semanal = f.frecuencia === "semanal";
     const cuando = semanal ? `Cada ${DIAS_SEMANA[f.dia_semana - 1].toLowerCase()}` : `Día ${f.dia_pago} de cada mes`;
     const veces = semanal ? vecesEnMes(f.dia_semana, estado.mes) : 1;
-    return `<li>
+    const ingreso = f.tipo === "ingreso";
+    return `<li class="${ingreso ? "fijo-ingreso" : ""}">
       <div class="mov-fila">
         <div>
           <div class="mov-titulo">${escaparHTML(f.descripcion)}</div>
-          <div class="mov-meta"><span class="etiqueta">${escaparHTML(f.categoria)}</span>
+          <div class="mov-meta">${ingreso ? `<span class="etiqueta ingreso">Ingreso</span>` : `<span class="etiqueta">${escaparHTML(f.categoria)}</span>`}
             <span class="etiqueta ${semanal ? "semanal" : ""}">${semanal ? "Semanal" : "Mensual"}</span> ${escaparHTML(cuando)}</div>
           ${semanal ? `<div class="mov-meta">${veces} veces en ${escaparHTML(nombreMesLargo(estado.mes).split(" ")[0].toLowerCase())} ≈ <strong>${escaparHTML(dinero(Number(f.monto) * veces, f.moneda))}</strong> al mes</div>` : ""}
         </div>
-        <div class="mov-monto negativo">${escaparHTML(dinero(f.monto, f.moneda))}${semanal ? "<small class='por'>/semana</small>" : ""}</div>
+        <div class="mov-monto ${ingreso ? "positivo" : "negativo"}">${ingreso ? "+" : ""}${escaparHTML(dinero(f.monto, f.moneda))}${semanal ? "<small class='por'>/semana</small>" : ""}</div>
       </div>
       <div class="mov-acciones">
         <button type="button" class="solo-editor" data-editar-fijo="${escaparHTML(f.id)}">Editar</button>
@@ -1422,6 +1433,20 @@ function vecesEnMes(diaSemana, mes) {
   return n;
 }
 
+/** Gasto fijo o ingreso fijo: cambia textos y oculta la categoría (los ingresos no la usan). */
+function elegirTipoFijo(tipo) {
+  const ingreso = tipo === "ingreso";
+  $$("#fijo-tipo button").forEach((b) => {
+    b.classList.toggle("activo", b.dataset.tipoFijo === tipo);
+    b.setAttribute("aria-pressed", String(b.dataset.tipoFijo === tipo));
+  });
+  $("#form-fijo").dataset.tipo = tipo;
+  $("#campo-fijo-categoria").hidden = ingreso;
+  $("#fijo-descripcion").placeholder = ingreso ? "Ej.: Sueldo, Pensión, Alquiler cobrado" : "Ej.: Alquiler del depa";
+  $("#fijo-pregunta-frecuencia").textContent = ingreso ? "¿Cada cuánto lo recibes?" : "¿Cada cuánto se paga?";
+  $("#fijo-etiqueta-dia").textContent = ingreso ? "Día en que llega cada mes" : "Día de pago de cada mes";
+}
+
 /** Muestra "Día del mes" o "Día de la semana" según la frecuencia elegida. */
 function elegirFrecuencia(frecuencia) {
   const semanal = frecuencia === "semanal";
@@ -1440,7 +1465,7 @@ function abrirFormFijo(fijo = null) {
   form.reset();
   mensaje($("#fijo-mensaje"), "");
   estado.editandoFijo = fijo ? fijo.id : null;
-  $("#fijo-titulo").textContent = fijo ? "Editar gasto fijo" : "Nuevo gasto fijo";
+  $("#fijo-titulo").textContent = fijo ? (fijo.tipo === "ingreso" ? "Editar ingreso fijo" : "Editar gasto fijo") : "Nuevo fijo";
   $("#fijo-moneda").value = fijo ? fijo.moneda : estado.moneda;
   if (fijo) {
     $("#fijo-descripcion").value = fijo.descripcion;
@@ -1450,6 +1475,7 @@ function abrirFormFijo(fijo = null) {
     $("#fijo-dia-semana").value = fijo.dia_semana || 1;
   }
   elegirFrecuencia(fijo?.frecuencia === "semanal" ? "semanal" : "mensual");
+  elegirTipoFijo(fijo?.tipo === "ingreso" ? "ingreso" : "gasto");
   form.classList.remove("saliendo");
   form.hidden = false;
   irAlFormulario(form);
@@ -1473,7 +1499,8 @@ async function guardarFijo(ev) {
   const diaSemana = Number($("#fijo-dia-semana").value);
 
   if (!descripcion) return mensaje(msg, "Escribe un nombre (ej.: Alquiler del depa).");
-  if (!categoria) return mensaje(msg, "Escribe la categoría (ej.: Alquiler).");
+  const esIngresoFijo = $("#form-fijo").dataset.tipo === "ingreso";
+  if (!esIngresoFijo && !categoria) return mensaje(msg, "Escribe la categoría (ej.: Alquiler).");
   if (!Number.isFinite(monto) || monto <= 0 || !/^\d+(\.\d{1,2})?$/.test(montoTexto)) {
     return mensaje(msg, "Escribe un monto mayor que 0 (máximo 2 decimales).");
   }
@@ -1484,7 +1511,9 @@ async function guardarFijo(ev) {
   }
 
   const datos = {
-    descripcion, categoria,
+    descripcion,
+    categoria: esIngresoFijo ? "Ingreso" : categoria,
+    tipo: esIngresoFijo ? "ingreso" : "gasto",
     monto: Math.round(monto * 100) / 100,
     moneda: $("#fijo-moneda").value === "USD" ? "USD" : "PEN",
     frecuencia: semanal ? "semanal" : "mensual",
@@ -1557,6 +1586,9 @@ function renderResumen() {
   $("#res-ingresos").textContent = dinero(ingresos);
   $("#res-egresos").textContent = dinero(egresos);
   $("#res-pendientes").textContent = dinero(pendientes);
+  const porCobrar = suma(enMoneda(estado.porCobrar || []));
+  $("#res-por-cobrar").textContent = dinero(porCobrar);
+  $("#linea-por-cobrar").hidden = porCobrar <= 0;
   pintarConSigno($("#res-saldo"), saldo);
   pintarConSigno($("#res-libre"), libre);
 
@@ -1591,25 +1623,6 @@ function renderResumen() {
       </li>`;
     }).join("")
     : `<li class="muted">Sin gastos este mes.</li>`;
-
-  // Gastos hormiga: total y top 5 de lo que más se repite.
-  const hormiga = movs.filter((m) => m.tipo === "egreso" && m.es_hormiga);
-  $("#res-hormiga-total").textContent = dinero(suma(hormiga));
-
-  const grupos = {};
-  for (const m of hormiga) {
-    const clave = m.categoria.trim().toLowerCase();
-    grupos[clave] ??= { nombre: m.categoria.trim(), veces: 0, total: 0 };
-    grupos[clave].veces++;
-    grupos[clave].total += Number(m.monto);
-  }
-  const top = Object.values(grupos)
-    .sort((a, b) => b.veces - a.veces || b.total - a.total)
-    .slice(0, 5);
-
-  $("#res-hormiga-top").innerHTML = top.length
-    ? top.map((g) => `<li><strong>${escaparHTML(g.nombre)}</strong> — ${g.veces} ${g.veces === 1 ? "vez" : "veces"} · ${escaparHTML(dinero(g.total))}</li>`).join("")
-    : `<li class="muted">Sin gastos hormiga este mes.</li>`;
 }
 
 const ICONOS_CATEGORIA = {
@@ -1670,7 +1683,6 @@ function renderMovimientos() {
     if (estado.filtroCat && categoriaDe(m) !== estado.filtroCat) return false;
     if (texto && ![m.categoria, m.fuente, m.nota].some((v) => (v || "").toLowerCase().includes(texto))) return false;
     if (f === "todos") return true;
-    if (f === "hormiga") return m.es_hormiga;
     if (f === "fijo") return m.tipo === "egreso" && m.clase === "fijo";
     if (f === "variable") return m.tipo === "egreso" && m.clase !== "fijo";
     return m.tipo === f;
@@ -1703,7 +1715,7 @@ function filaMovHTML(m) {
   const ico = esIngreso ? "💰" : (ICONOS_CATEGORIA[m.categoria.trim().toLowerCase()] || "🧾");
   const quien = estado.nombres[m.creado_por] || "—";
   const [a, mes, d] = m.fecha.split("-");
-  const etiqueta = esIngreso ? "Ingreso" : m.es_hormiga ? "Hormiga" : m.clase === "fijo" ? "Fijo" : "Gasto";
+  const etiqueta = esIngreso ? "Ingreso" : m.clase === "fijo" ? "Fijo" : "Gasto";
   return `<tr>
     <td class="num">${d}/${mes}/${a}</td>
     <td><span class="cat-ico" aria-hidden="true">${ico}</span>${escaparHTML(cat)}</td>
@@ -1726,8 +1738,7 @@ function itemMovHTML(m) {
     const quien = estado.nombres[m.creado_por] || "otra persona";
     const etiquetas = [
       esIngreso ? "Ingreso" : (m.clase === "fijo" ? "Fijo" : "Variable"),
-    ].map((t) => `<span class="etiqueta">${t}</span>`).join("")
-      + (m.es_hormiga ? `<span class="etiqueta hormiga">Hormiga</span>` : "");
+    ].map((t) => `<span class="etiqueta">${t}</span>`).join("");
 
     return `<li>
       <div class="mov-fila">
@@ -1761,7 +1772,7 @@ const claveHistorial = () => "historial-" + estado.usuario.id;
 const CATEGORIAS_BASE = ["Mercado", "Comida", "Transporte", "Café", "Delivery", "Taxi"];
 const FUENTES_BASE = ["Sueldo", "Negocio", "Otros"];
 
-/** Historial en este dispositivo: cuántas veces se usó cada categoría y cómo (fijo/hormiga). */
+/** Historial en este dispositivo: cuántas veces se usó cada categoría. */
 function leerHistorial() {
   try {
     const h = JSON.parse(localStorage.getItem(claveHistorial())) || {};
@@ -1778,7 +1789,7 @@ function anotarHistorial(datos) {
   } else {
     const k = datos.categoria;
     const previo = h.cats[k] || { n: 0 };
-    h.cats[k] = { n: previo.n + 1, clase: datos.clase, hormiga: datos.es_hormiga };
+    h.cats[k] = { n: previo.n + 1, clase: datos.clase };
     h.ultimaCat = k;
   }
   localStorage.setItem(claveHistorial(), JSON.stringify(h));
@@ -1859,7 +1870,6 @@ function llenarFormMov(mov) {
     $("#mov-fecha").value = mov.fecha;
     $("#mov-fuente").value = mov.fuente || "";
     $("#mov-categoria").value = mov.tipo === "egreso" ? mov.categoria : "";
-    $("#mov-hormiga").checked = mov.es_hormiga;
     $("#mov-nota").value = mov.nota || "";
   } else {
     elegirTipo("egreso");
@@ -1929,7 +1939,7 @@ function leerFormMov() {
       fuente: null,
       // Lo que se registra a mano es variable; un gasto fijo pagado desde el Calendario lo sigue siendo al editarlo.
       clase: claseAlEditar() === "fijo" ? "fijo" : "variable",
-      es_hormiga: $("#mov-hormiga").checked,
+      es_hormiga: false,
     });
   }
   return { datos };
@@ -2199,14 +2209,13 @@ async function juntarDatosReporte() {
     ["Dinero libre (saldo - pendientes)", ingresos - egresos - pendientes],
     ["Gastos fijos", suma(gastos.filter((m) => m.clase === "fijo"))],
     ["Gastos variables", suma(gastos.filter((m) => m.clase !== "fijo"))],
-    ["Gastos hormiga", suma(gastos.filter((m) => m.es_hormiga))],
   ];
 
   const movimientos = [...movs].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((m) => ({
     fecha: m.fecha,
     tipo: m.tipo === "ingreso" ? "Ingreso" : "Gasto",
     detalle: m.tipo === "ingreso" ? (m.fuente || "Ingreso") : m.categoria,
-    clase: m.tipo === "ingreso" ? "" : (m.clase === "fijo" ? "Fijo" : "Variable") + (m.es_hormiga ? " (hormiga)" : ""),
+    clase: m.tipo === "ingreso" ? "" : (m.clase === "fijo" ? "Fijo" : "Variable"),
     nota: m.nota || "",
     monto: (m.tipo === "ingreso" ? 1 : -1) * Number(m.monto),
     moneda: m.moneda,
@@ -2244,7 +2253,7 @@ async function juntarDatosReporte() {
 
   const seisMeses = graf.meses.map((f, i) => {
     const v = graf.valores[i];
-    return [nombreMesLargo(f), v.ing, v.gas, v.ing - v.gas, v.fijo, v.variable, v.hormiga];
+    return [nombreMesLargo(f), v.ing, v.gas, v.ing - v.gas, v.fijo, v.variable];
   });
 
   return {
@@ -2411,8 +2420,8 @@ async function exportarExcel(d) {
     { titulo: "Mes", clave: "mes", ancho: 20 },
     { titulo: "Ingresos", clave: "ing", dinero: true }, { titulo: "Gastos", clave: "gas", dinero: true },
     { titulo: "Saldo", clave: "saldo", dinero: true }, { titulo: "Fijos", clave: "fijo", dinero: true },
-    { titulo: "Variables", clave: "variable", dinero: true }, { titulo: "Hormiga", clave: "hormiga", dinero: true },
-  ], d.seisMeses.map(([mes, ing, gas, saldo, fijo, variable, hormiga]) => ({ mes, ing, gas, saldo, fijo, variable, hormiga, moneda: d.moneda })));
+    { titulo: "Variables", clave: "variable", dinero: true },
+  ], d.seisMeses.map(([mes, ing, gas, saldo, fijo, variable]) => ({ mes, ing, gas, saldo, fijo, variable, moneda: d.moneda })));
 
   hoja("Movimientos", [
     { titulo: "Fecha", clave: "fecha", ancho: 12 }, { titulo: "Tipo", clave: "tipo", ancho: 10 },
@@ -2463,11 +2472,11 @@ async function exportarCSV() {
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return `"${s.replace(/"/g, '""')}"`;
   };
-  const cab = ["fecha", "tipo", "categoria", "fuente", "clase", "es_hormiga", "monto", "moneda", "nota", "registro"];
+  const cab = ["fecha", "tipo", "categoria", "fuente", "clase", "monto", "moneda", "nota", "registro"];
   const filas = data.map((m) => [
-    m.fecha, m.tipo, m.categoria, m.fuente, m.clase, m.es_hormiga ? "si" : "no",
+    m.fecha, m.tipo, m.categoria, m.fuente, m.clase,
     Number(m.monto).toFixed(2), m.moneda, m.nota, estado.nombres[m.creado_por] || "",
-  ].map((v, i) => (i === 6 ? v : celda(v))).join(";"));
+  ].map((v, i) => (i === 5 ? v : celda(v))).join(";"));
 
   const csv = "﻿" + [cab.join(";"), ...filas].join("\r\n"); // BOM para que Excel lea tildes
   const hogar = nombreArchivo("csv").replace(/-\d{4}-\d{2}\.csv$/, "");
@@ -2475,9 +2484,268 @@ async function exportarCSV() {
 }
 
 // =====================================================================
+// Ahorrín, el chanchito alcancía: menú, tutorial y asistente
+// =====================================================================
+function abrirMenuChanchito(abrir) {
+  const menu = $("#menu-chanchito");
+  const boton = $("#btn-chanchito");
+  const mostrar = abrir ?? menu.hidden;
+  menu.hidden = !mostrar;
+  boton.setAttribute("aria-expanded", String(mostrar));
+  if (mostrar) {
+    boton.classList.remove("salta");
+    void boton.offsetWidth;
+    boton.classList.add("salta"); // la moneda cae en la alcancía
+    menu.querySelector("button")?.focus({ preventScroll: true });
+  }
+}
+
+// ---------- Tutorial ----------
+const PASOS_TUTORIAL = [
+  { titulo: "¡Hola! Soy Ahorrín 🐷", texto: "Te muestro la app en un minuto. Puedes saltarlo cuando quieras y volver a verlo desde mi menú." },
+  { tab: "resumen", sel: ".cab-mes .selector-mes", titulo: "Elige el mes", texto: "Con las flechas cambias de mes. Todo lo que ves en la app es del mes elegido." },
+  { tab: "resumen", sel: "#res-libre", caja: ".kpi", titulo: "Tu dinero libre", texto: "Es lo que te queda después de pagar lo pendiente del mes. Toca el «?» para ver cómo se calcula." },
+  { tab: "resumen", sel: "#tab-resumen [data-ir-nuevo]", titulo: "Registra tus gastos", texto: "Cada gasto o ingreso del día a día (mercado, taxi, una venta…) se anota aquí. Toma segundos." },
+  { sel: '.nav-inferior [data-tab="calendario"]', titulo: "Pagos y cobros fijos", texto: "En Calendario están los recibos, el alquiler, las cuotas y tu sueldo. Se repiten solos: solo tocas «Pagar» o «Cobrado»." },
+  { sel: '.nav-inferior [data-tab="metas"]', titulo: "Presupuestos y metas", texto: "Pon un límite por categoría (te aviso al llegar al 80%) y ahorra para tus metas." },
+  { tab: "resumen", sel: "[data-ir-reporte]", titulo: "Tu reporte del mes", texto: "Descarga el mes en PDF o Excel, con gráficos, para guardarlo o compartirlo." },
+  { sel: "#btn-chanchito", titulo: "Aquí me encuentras", texto: "Tócame cuando quieras preguntarme algo de tus gastos, como «¿en qué gasté más?». ¡Listo, a ahorrar!" },
+];
+let pasoTutorial = 0;
+const claveTutorial = () => "tutorial-visto-" + (estado.usuario?.id || "");
+
+function iniciarTutorial() {
+  abrirMenuChanchito(false);
+  cerrarAsistente();
+  pasoTutorial = 0;
+  $("#tutorial").hidden = false;
+  mostrarPasoTutorial();
+}
+
+function cerrarTutorial() {
+  $("#tutorial").hidden = true;
+  localStorage.setItem(claveTutorial(), "1");
+  cambiarTab("resumen");
+}
+
+function mostrarPasoTutorial() {
+  const paso = PASOS_TUTORIAL[pasoTutorial];
+  if (paso.tab) cambiarTab(paso.tab);
+  $("#tu-titulo").textContent = paso.titulo;
+  $("#tu-cuerpo").textContent = paso.texto;
+  $("#tu-paso").textContent = `${pasoTutorial + 1} de ${PASOS_TUTORIAL.length}`;
+  $('[data-tu="atras"]').disabled = pasoTutorial === 0;
+  $('[data-tu="siguiente"]').textContent = pasoTutorial === PASOS_TUTORIAL.length - 1 ? "¡Empezar!" : "Siguiente";
+  // Esperar un cuadro para que la pestaña ya esté dibujada antes de medir.
+  requestAnimationFrame(() => {
+    ubicarPasoTutorial();
+    $('[data-tu="siguiente"]').focus({ preventScroll: true });
+  });
+}
+
+/** Ilumina el elemento del paso y pone el globo al lado (debajo si cabe, si no arriba). */
+function ubicarPasoTutorial() {
+  if ($("#tutorial").hidden) return;
+  const paso = PASOS_TUTORIAL[pasoTutorial];
+  const foco = $("#tu-foco");
+  const globo = $("#tu-globo");
+  let el = paso.sel ? document.querySelector(paso.sel) : null;
+  if (el && paso.caja) el = el.closest(paso.caja) || el;
+  const r = el?.getBoundingClientRect();
+  const visible = r && r.width > 0 && r.height > 0;
+
+  if (!visible) {
+    foco.classList.add("centro");
+    foco.removeAttribute("style");
+    const g = globo.getBoundingClientRect();
+    globo.style.left = `${Math.max(12, (innerWidth - g.width) / 2)}px`;
+    globo.style.top = `${Math.max(12, (innerHeight - g.height) / 2)}px`;
+    return;
+  }
+
+  // Si el elemento está fuera de la pantalla, acercarlo primero.
+  if (r.top < altoCabecera() && !el.closest(".cabecera, .nav-inferior") || r.bottom > innerHeight - 80 && !el.closest(".nav-inferior, .btn-chanchito")) {
+    el.scrollIntoView({ block: "center" });
+    return requestAnimationFrame(ubicarPasoTutorial);
+  }
+
+  const margen = 6;
+  foco.classList.remove("centro");
+  Object.assign(foco.style, {
+    left: `${r.left - margen}px`, top: `${r.top - margen}px`,
+    width: `${r.width + margen * 2}px`, height: `${r.height + margen * 2}px`,
+  });
+  const g = globo.getBoundingClientRect();
+  const espacioAbajo = innerHeight - r.bottom;
+  const top = espacioAbajo > g.height + 24 ? r.bottom + 16 : Math.max(12, r.top - g.height - 16);
+  const left = Math.min(Math.max(12, r.left + r.width / 2 - g.width / 2), innerWidth - g.width - 12);
+  globo.style.top = `${top}px`;
+  globo.style.left = `${left}px`;
+}
+
+function moverTutorial(accion) {
+  if (accion === "saltar") return cerrarTutorial();
+  if (accion === "atras" && pasoTutorial > 0) pasoTutorial--;
+  if (accion === "siguiente") {
+    if (pasoTutorial === PASOS_TUTORIAL.length - 1) return cerrarTutorial();
+    pasoTutorial++;
+  }
+  mostrarPasoTutorial();
+}
+
+/** La primera vez que alguien entra, Ahorrín le muestra la app. */
+function tutorialPrimeraVez() {
+  if (localStorage.getItem(claveTutorial())) return;
+  setTimeout(() => { if (!$("#pantalla-app").hidden) iniciarTutorial(); }, 700);
+}
+
+// ---------- Asistente (preguntas sobre los gastos) ----------
+const conversacion = []; // { rol: "yo" | "ahorrin", texto }
+
+function abrirAsistente() {
+  abrirMenuChanchito(false);
+  const panel = $("#panel-asistente");
+  panel.hidden = false;
+  if (!conversacion.length) {
+    agregarMensaje("ahorrin", `¡Hola${estado.miNombre ? ", " + estado.miNombre.split(" ")[0] : ""}! 🐷 Pregúntame lo que quieras sobre los gastos del hogar. Miro los datos de ${nombreMesLargo(estado.mes)} y de los meses anteriores.`, false);
+  }
+  $("#pa-pregunta").focus({ preventScroll: true });
+}
+
+function cerrarAsistente() { $("#panel-asistente").hidden = true; }
+
+function agregarMensaje(rol, texto, guardar = true, clase = "") {
+  const div = document.createElement("div");
+  div.className = `pa-msg ${rol} ${clase}`;
+  div.textContent = texto; // texto plano: nunca se interpreta como HTML
+  $("#pa-mensajes").appendChild(div);
+  div.scrollIntoView({ block: "end", behavior: menosMovimiento() ? "auto" : "smooth" });
+  if (guardar) conversacion.push({ rol, texto });
+  return div;
+}
+
+/** Resumen de los datos del hogar que lee el asistente (solo lo que la persona ya puede ver). */
+async function contextoAsistente() {
+  const r2 = (n) => Math.round(Number(n) * 100) / 100;
+  const graf = await datosGraficos().catch(() => null);
+  const movs = estado.movimientos;
+  const porMoneda = (lista, tipo) => {
+    const t = {};
+    lista.filter((m) => m.tipo === tipo).forEach((m) => { t[m.moneda] = r2((t[m.moneda] || 0) + Number(m.monto)); });
+    return t;
+  };
+  const categorias = {};
+  movs.filter((m) => m.tipo === "egreso").forEach((m) => {
+    const k = `${m.categoria.trim()} (${m.moneda})`;
+    categorias[k] = r2((categorias[k] || 0) + Number(m.monto));
+  });
+  const datos = {
+    hoy: aISO(new Date()),
+    hogar: estado.hogar.nombre,
+    mes_visto: nombreMesLargo(estado.mes),
+    moneda_elegida: estado.moneda,
+    personas: Object.values(estado.nombres || {}),
+    resumen_mes_visto: {
+      ingresos: porMoneda(movs, "ingreso"),
+      gastos: porMoneda(movs, "egreso"),
+      gastos_por_categoria: categorias,
+      pagos_pendientes: estado.pendientes.map((p) => ({ que: p.descripcion, monto: r2(p.monto), moneda: p.moneda, vence: p.fecha_venc })),
+      por_cobrar: (estado.porCobrar || []).map((p) => ({ que: p.descripcion, monto: r2(p.monto), moneda: p.moneda, llega: p.fecha_venc })),
+    },
+    ultimos_6_meses: graf ? graf.meses.map((f, i) => ({
+      mes: nombreMesLargo(f), moneda: estado.moneda,
+      ingresos: r2(graf.valores[i].ing), gastos: r2(graf.valores[i].gas),
+      fijos: r2(graf.valores[i].fijo), variables: r2(graf.valores[i].variable),
+    })) : [],
+    presupuestos: calcularPresupuestos().map((p) => ({ categoria: p.categoria, limite: r2(p.limite), gastado: r2(p.gastado), porcentaje: p.pct, moneda: p.moneda })),
+    metas: estado.metas.map((m) => ({ meta: m.nombre, ahorrado: r2(m.ahorrado), objetivo: r2(m.objetivo), moneda: m.moneda, fecha_objetivo: m.fecha_objetivo })),
+    deudas: estado.deudas.map((d) => ({ deuda: d.nombre, cuota: r2(d.cuota), cuotas_pagadas: d.cuotas_pagadas, cuotas_totales: d.cuotas_totales, tasa_anual: Number(d.tasa), moneda: d.moneda })),
+    fijos: estado.fijos.map((f) => ({ nombre: f.descripcion, tipo: f.tipo === "ingreso" ? "ingreso" : "gasto", monto: r2(f.monto), moneda: f.moneda, frecuencia: f.frecuencia })),
+    movimientos_del_mes: movs.slice(0, 80).map((m) => ({
+      fecha: m.fecha, tipo: m.tipo === "ingreso" ? "ingreso" : "gasto",
+      que: m.tipo === "ingreso" ? (m.fuente || "Ingreso") : m.categoria,
+      monto: r2(m.monto), moneda: m.moneda, nota: (m.nota || "").slice(0, 60),
+      registro: (estado.nombres[m.creado_por] || "").split(" ")[0],
+    })),
+  };
+  return JSON.stringify(datos);
+}
+
+async function preguntarAsistente(pregunta) {
+  pregunta = pregunta.trim();
+  if (!pregunta) return;
+  $("#pa-sugerencias").hidden = true;
+  const historial = conversacion.slice(-6);
+  agregarMensaje("yo", pregunta);
+  const pensando = agregarMensaje("ahorrin", "Ahorrín está pensando… 🐷", false, "pensando");
+  const boton = $("#pa-form button");
+  boton.disabled = true;
+  try {
+    const { data, error } = await sb.functions.invoke("asistente", {
+      body: { pregunta, contexto: await contextoAsistente(), historial },
+    });
+    pensando.remove();
+    if (error) {
+      // El cuerpo del error trae el mensaje en español que devuelve la función.
+      let detalle = "";
+      try { detalle = (await error.context?.json())?.error || ""; } catch { /* sin cuerpo */ }
+      const noExiste = error.context?.status === 404;
+      agregarMensaje("ahorrin", noExiste
+        ? "Todavía no me han activado en Supabase. 🐷 Pídele al administrador que siga los pasos de LEEME.md (sección Asistente)."
+        : detalle || "No pude responder ahora. Revisa tu internet e intenta de nuevo.", false, "error");
+      return;
+    }
+    agregarMensaje("ahorrin", data?.texto || "No encontré qué responder.");
+  } catch (e) {
+    pensando.remove();
+    agregarMensaje("ahorrin", "No pude responder ahora. Revisa tu internet e intenta de nuevo.", false, "error");
+  } finally {
+    boton.disabled = false;
+    $("#pa-pregunta").focus({ preventScroll: true });
+  }
+}
+
+function conectarChanchito() {
+  $("#btn-chanchito").addEventListener("click", () => {
+    if (!$("#panel-asistente").hidden) { cerrarAsistente(); return; }
+    abrirMenuChanchito();
+  });
+  $$("[data-ver-tutorial]").forEach((b) => b.addEventListener("click", iniciarTutorial));
+  $$("[data-abrir-asistente]").forEach((b) => b.addEventListener("click", abrirAsistente));
+  $("[data-cerrar-asistente]").addEventListener("click", cerrarAsistente);
+  $("#pa-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const input = $("#pa-pregunta");
+    const texto = input.value;
+    input.value = "";
+    preguntarAsistente(texto);
+  });
+  $("#pa-sugerencias").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-pregunta]");
+    if (b) preguntarAsistente(b.dataset.pregunta);
+  });
+  $("#tutorial").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-tu]");
+    if (b) moverTutorial(b.dataset.tu);
+  });
+  // Cerrar menú al tocar fuera; teclado en el tutorial.
+  document.addEventListener("click", (ev) => {
+    if (!$("#menu-chanchito").hidden && !ev.target.closest("#menu-chanchito, #btn-chanchito")) abrirMenuChanchito(false);
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    if (!$("#tutorial").hidden) cerrarTutorial();
+    else if (!$("#panel-asistente").hidden) cerrarAsistente();
+    else abrirMenuChanchito(false);
+  });
+  window.addEventListener("resize", ubicarPasoTutorial);
+}
+
+// =====================================================================
 // Eventos (botones y formularios)
 // =====================================================================
 function conectarEventos() {
+  conectarChanchito();
   // --- Login ---
   $("#form-login").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -2707,7 +2975,6 @@ function conectarEventos() {
       $("#mov-categoria").value = cat.dataset.chipCat;
       const usado = leerHistorial().cats[cat.dataset.chipCat];
       if (usado) { // repite cómo la usaste la última vez
-        $("#mov-hormiga").checked = !!usado.hormiga;
       }
       marcarChips();
     }
@@ -2871,6 +3138,7 @@ function conectarEventos() {
   $("#btn-cancelar-fijo").addEventListener("click", cerrarFormFijo);
   $("#form-fijo").addEventListener("submit", guardarFijo);
   $$("#fijo-frecuencia button").forEach((b) => b.addEventListener("click", () => elegirFrecuencia(b.dataset.frecuencia)));
+  $$("#fijo-tipo button").forEach((b) => b.addEventListener("click", () => elegirTipoFijo(b.dataset.tipoFijo)));
 
   $("#lista-fijos").addEventListener("click", async (ev) => {
     const editar = ev.target.closest("[data-editar-fijo]");
@@ -2946,7 +3214,9 @@ function conectarEventos() {
     }
 
     if (desmarcar) {
-      if (!(await confirmarAqui(desmarcar, "¿Desmarcar este pago? Se quitará el gasto que se registró.", "Sí, desmarcar"))) return;
+      if (!(await confirmarAqui(desmarcar, estado.pagosMes.find((x) => x.id === desmarcar.dataset.desmarcar)?.tipo === "ingreso"
+        ? "¿Desmarcar este cobro? Se quitará el ingreso que se registró."
+        : "¿Desmarcar este pago? Se quitará el gasto que se registró.", "Sí, desmarcar"))) return;
       await conBotonOcupado(desmarcar, async () => {
         const { error } = await sb.rpc("desmarcar_pagado", { p_pago: desmarcar.dataset.desmarcar });
         if (error) return alert(traducirError(error));

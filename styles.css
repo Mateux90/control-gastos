@@ -1569,3 +1569,178 @@ li.confirmando, tr.confirmando td { background: #fffaf9; }
 .mov-monto .por { display: block; font-size: .7rem; font-weight: 600; color: var(--suave); text-align: right; }
 .nota-fijos { margin: .5rem 0 0; font-size: .8rem; }
 .nota-fijos .btn-link-chico { padding: 0; font-size: .8rem; }
+
+/* ===== Ingresos fijos ===== */
+.etiqueta.ingreso { background: #e3f4ea; color: #1f6b3e; }
+#lista-fijos li.fijo-ingreso { border-left: 4px solid var(--verde); }
+.btn-mini.pagar.cobrar { background: var(--verde); border-color: var(--verde); }
+.lista-pagos.compacta li.es-ingreso .p-punto { box-shadow: 0 0 0 2px #e3f4ea; }
+.link-pendientes.por-cobrar { color: var(--verde); }
+#fijo-tipo { margin-bottom: .2rem; }
+@media (min-width: 1024px) {
+  .evento.cobro { background: #e3f4ea; border-color: var(--verde); color: #1f6b3e; }
+}
+
+/* =====================================================================
+   Ahorrín, el chanchito alcancía: botón, menú, asistente y tutorial
+   ===================================================================== */
+.chanchito { width: 100%; height: 100%; display: block; overflow: visible; }
+.btn-chanchito {
+  position: fixed;
+  right: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 20;
+  width: 60px;
+  height: 60px;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, .25), 0 0 0 3px #fde3ec;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.btn-chanchito:hover { transform: translateY(-2px) rotate(-4deg); }
+.btn-chanchito:active { transform: scale(.94); }
+.btn-chanchito:focus-visible { outline: 3px solid rgba(15, 118, 110, .5); outline-offset: 3px; }
+/* La moneda cae en la alcancía cuando lo tocas */
+@keyframes moneda { 0% { transform: translateY(-6px); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
+.btn-chanchito.salta .ch-moneda { animation: moneda .5s ease-in; }
+
+.menu-chanchito {
+  position: fixed;
+  right: 16px;
+  bottom: calc(146px + env(safe-area-inset-bottom));
+  z-index: 21;
+  width: min(300px, calc(100vw - 32px));
+  padding: .8rem;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #f3cbd9;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .15);
+  animation: aparecer .18s ease-out both;
+}
+.mc-saludo { margin: 0 0 .5rem; font-size: .9rem; }
+.menu-chanchito button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: .35rem;
+  padding: 0 .8rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-chanchito button:hover { background: #fff5f8; border-color: #f3cbd9; }
+
+/* ----- Panel del asistente ----- */
+.panel-asistente {
+  position: fixed;
+  right: 16px;
+  bottom: calc(146px + env(safe-area-inset-bottom));
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 24px));
+  height: min(560px, calc(100vh - 230px));
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #e3e8ec;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .18);
+  overflow: hidden;
+  animation: aparecer .2s ease-out both;
+}
+.panel-asistente[hidden] { display: none; }
+.pa-cabecera { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; background: #fff5f8; border-bottom: 1px solid #f3cbd9; }
+.chanchito.mini { width: 36px; height: 36px; flex-shrink: 0; }
+.pa-cabecera div { flex: 1; }
+.pa-cabecera strong { display: block; }
+.pa-cabecera small { color: var(--suave); font-size: .75rem; }
+.pa-cerrar { width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; font-size: 1rem; cursor: pointer; }
+.pa-cerrar:hover { background: #fde3ec; }
+.pa-mensajes { flex: 1; overflow-y: auto; padding: .8rem; display: flex; flex-direction: column; gap: .5rem; overscroll-behavior: contain; }
+.pa-msg { max-width: 88%; padding: .55rem .75rem; border-radius: 14px; font-size: .9rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pa-msg.yo { align-self: flex-end; background: var(--primario); color: #fff; border-bottom-right-radius: 4px; }
+.pa-msg.ahorrin { align-self: flex-start; background: #f3f5f7; border-bottom-left-radius: 4px; }
+.pa-msg.error { background: #fdecea; color: var(--rojo); }
+.pa-msg.pensando { color: var(--suave); font-style: italic; }
+.pa-sugerencias { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0 .8rem .5rem; }
+.pa-sugerencias button {
+  min-height: 34px;
+  padding: 0 .65rem;
+  border: 1px solid #f3cbd9;
+  border-radius: 999px;
+  background: #fff;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pa-sugerencias button:hover { background: #fff5f8; }
+.pa-form { display: flex; gap: .4rem; padding: .6rem .8rem .8rem; border-top: 1px solid #eef1f4; }
+.pa-form input { margin: 0; padding: .65rem .7rem; font-size: .95rem; }
+.pa-form .btn-mini { min-height: 44px; padding: 0 1rem; }
+
+/* ----- Tutorial ----- */
+.tutorial { position: fixed; inset: 0; z-index: 50; }
+.tutorial[hidden] { display: none; }
+.tu-foco {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(17, 24, 39, .55);
+  outline: 3px solid #f9b4cc;
+  outline-offset: 3px;
+  pointer-events: none;
+  transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease;
+}
+.tu-foco.centro { width: 0; height: 0; top: 50%; left: 50%; outline: none; }
+.tu-globo {
+  position: fixed;
+  width: min(360px, calc(100vw - 24px));
+  padding: 1rem 1rem .8rem;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .25);
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: .3rem .8rem;
+  transition: top .3s ease, left .3s ease;
+}
+.tu-chanchito { width: 64px; height: 64px; }
+.tu-texto strong { display: block; font-size: 1.05rem; margin-bottom: .2rem; }
+.tu-texto p { margin: 0; font-size: .9rem; line-height: 1.45; color: #374151; }
+.tu-pie { grid-column: 1 / -1; display: flex; align-items: center; gap: .4rem; margin-top: .6rem; }
+.tu-paso { margin-right: auto; font-size: .78rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+.tu-pie button { min-height: 40px; padding: 0 .9rem; border-radius: 10px; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.tu-saltar { border: 0; background: none; color: var(--suave); }
+.tu-atras { border: 1px solid var(--borde); background: #fff; }
+.tu-sig { border: 0; background: var(--boton); color: #fff; }
+.tu-atras[disabled] { visibility: hidden; }
+
+@media (min-width: 1024px) {
+  .btn-chanchito { right: 28px; bottom: 28px; width: 68px; height: 68px; }
+  .menu-chanchito, .panel-asistente { right: 28px; bottom: 110px; }
+  .panel-asistente { height: min(600px, calc(100vh - 140px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tu-foco, .tu-globo { transition: none; }
+}
+
+/* ===== Pulido de interfaz ===== */
+/* Los montos grandes no se parten en dos líneas en el celular */
+.kpi strong { font-size: clamp(1.02rem, 4.4vw, 1.35rem); white-space: nowrap; letter-spacing: -.01em; }
+.kpi-titulo { white-space: nowrap; }
+/* Espacio abajo para que el chanchito no tape lo último de la página */
+@media (max-width: 1023px) {
+  .contenido { padding-bottom: 8.5rem; }
+  .btn-chanchito { width: 54px; height: 54px; right: 12px; }
+  .menu-chanchito, .panel-asistente { right: 12px; }
+  .panel-asistente { height: min(560px, calc(100vh - 160px - env(safe-area-inset-bottom))); top: auto; }
+}
+/* Tarjetas del Resumen: un poco más de aire y bordes suaves */
+.panel { box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+.panel h2 { letter-spacing: -.01em; }

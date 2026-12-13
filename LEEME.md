@@ -22,7 +22,9 @@
    `supabase/03_deudas.sql` (deudas e hipotecas con cuotas mensuales)
    `supabase/04_metas.sql` (metas de ahorro con aportes),
    `supabase/05_nombres.sql` (nombre y apellidos de cada persona)
-   y `supabase/06_fijos_semanales.sql` (gastos fijos semanales).
+   `supabase/06_fijos_semanales.sql` (gastos fijos semanales),
+   `supabase/07_ingresos_fijos.sql` (ingresos fijos: sueldo, pensión…)
+   y `supabase/08_asistente.sql` (límite diario del asistente Ahorrín).
 
 ## 3. Conectar la app
 1. Menú izquierdo → **Project Settings** → **API Keys** (o **Data API**).
@@ -57,6 +59,21 @@ git commit -m "Describe el cambio"
 git push
 ```
 En 1–2 minutos GitHub Pages publica la nueva versión (recarga con Ctrl + F5).
+
+## 7. Asistente Ahorrín (IA)
+El chanchito responde preguntas sobre los gastos del hogar usando Claude (Anthropic).
+La función vive en Supabase: `supabase/functions/asistente/index.ts` (ya está subida con el nombre **asistente**).
+
+Para activarlo hace falta una clave de la API de Anthropic (cada pregunta cuesta centavos):
+1. Entra a https://console.anthropic.com, crea tu cuenta, agrega saldo (Billing) y crea una clave en **API Keys**.
+2. En Supabase: **Edge Functions → Secrets → Add new secret**
+   - Name: `ANTHROPIC_API_KEY`
+   - Value: tu clave (empieza con `sk-ant-…`). **No la pongas nunca en `config.js` ni en el código.**
+3. Listo: toca el chanchito → «Preguntarme sobre tus gastos».
+
+Cada persona puede hacer hasta 30 preguntas al día (se cambia en `LIMITE_DIARIO` dentro de la función).
+El asistente solo responde: no registra ni borra nada. Para responder, la app le envía un resumen
+de los datos del hogar del mes visto (montos, categorías, pagos, metas, deudas).
 
 ## Roles
 - **Administrador**: todo (incluye borrar y agregar personas).
