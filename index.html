@@ -418,7 +418,9 @@
           <div class="solo-ingreso" hidden>
             <label for="mov-fuente">Fuente</label>
             <div id="chips-fuente" class="chips" aria-label="Fuentes frecuentes"></div>
-            <input type="text" id="mov-fuente" list="lista-fuentes" maxlength="80" placeholder="O escribe otra (ej.: Sueldo)">
+            <input type="text" id="mov-fuente" list="lista-fuentes" maxlength="80" placeholder="O escribe otra (ej.: Venta)">
+            <p class="muted nota-fijos">El sueldo y otros ingresos fijos se cobran desde
+              <button type="button" class="btn-link-chico" data-tab-ir="calendario">📅 Calendario</button>.</p>
           </div>
 
           <div class="solo-egreso">
@@ -481,7 +483,7 @@
           <option value="Taxi"><option value="Otros">
         </datalist>
         <datalist id="lista-fuentes">
-          <option value="Sueldo"><option value="Negocio"><option value="Alquiler cobrado">
+          <option value="Negocio"><option value="Venta"><option value="Alquiler cobrado">
           <option value="Pensión"><option value="Préstamo recibido"><option value="Otros">
         </datalist>
       </section>

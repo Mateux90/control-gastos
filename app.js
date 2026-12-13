@@ -1770,7 +1770,9 @@ function aplicarFiltro(filtro) {
 const claveHistorial = () => "historial-" + estado.usuario.id;
 // Sugerencias de gastos variables (los fijos se pagan desde el Calendario).
 const CATEGORIAS_BASE = ["Mercado", "Comida", "Transporte", "Café", "Delivery", "Taxi"];
-const FUENTES_BASE = ["Sueldo", "Negocio", "Otros"];
+// El sueldo no va aquí: se registra como ingreso fijo en el Calendario.
+const FUENTES_BASE = ["Negocio", "Venta", "Otros"];
+const esSueldo = (t) => /^sueldo\b/i.test(String(t).trim());
 
 /** Historial en este dispositivo: cuántas veces se usó cada categoría. */
 function leerHistorial() {
@@ -1811,7 +1813,8 @@ function renderChips() {
       title="${esUltima ? "La última que usaste" : ""}">${esUltima ? "↺ " : ""}${escaparHTML(texto)}</button>`;
   $("#chips-categoria").innerHTML = listaRapida(h.cats, h.ultimaCat, CATEGORIAS_BASE)
     .map((c) => chip(c, "cat", c === h.ultimaCat)).join("");
-  $("#chips-fuente").innerHTML = listaRapida(h.fuentes, h.ultimaFuente, FUENTES_BASE, 4)
+  const fuentesUsadas = Object.fromEntries(Object.entries(h.fuentes).filter(([k]) => !esSueldo(k)));
+  $("#chips-fuente").innerHTML = listaRapida(fuentesUsadas, esSueldo(h.ultimaFuente) ? "" : h.ultimaFuente, FUENTES_BASE, 4)
     .map((f) => chip(f, "fuente", f === h.ultimaFuente)).join("");
   marcarChips();
 }
@@ -1929,7 +1932,7 @@ function leerFormMov() {
 
   if (tipo === "ingreso") {
     const fuente = $("#mov-fuente").value.trim();
-    if (!fuente) return { error: "Escribe de dónde viene el ingreso (ej.: Sueldo)." };
+    if (!fuente) return { error: "Escribe de dónde viene el ingreso (ej.: Venta, Negocio)." };
     Object.assign(datos, { fuente, categoria: "Ingreso", clase: null, es_hormiga: false });
   } else {
     const categoria = $("#mov-categoria").value.trim();
