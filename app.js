@@ -2484,7 +2484,7 @@ async function exportarCSV() {
 }
 
 // =====================================================================
-// Ahorrín, el chanchito alcancía: menú, tutorial y asistente
+// Ahorrín, el chanchito alcancía: menú y tutorial
 // =====================================================================
 function abrirMenuChanchito(abrir) {
   const menu = $("#menu-chanchito");
@@ -2509,14 +2509,13 @@ const PASOS_TUTORIAL = [
   { sel: '.nav-inferior [data-tab="calendario"]', titulo: "Pagos y cobros fijos", texto: "En Calendario están los recibos, el alquiler, las cuotas y tu sueldo. Se repiten solos: solo tocas «Pagar» o «Cobrado»." },
   { sel: '.nav-inferior [data-tab="metas"]', titulo: "Presupuestos y metas", texto: "Pon un límite por categoría (te aviso al llegar al 80%) y ahorra para tus metas." },
   { tab: "resumen", sel: "[data-ir-reporte]", titulo: "Tu reporte del mes", texto: "Descarga el mes en PDF o Excel, con gráficos, para guardarlo o compartirlo." },
-  { sel: "#btn-chanchito", titulo: "Aquí me encuentras", texto: "Tócame cuando quieras preguntarme algo de tus gastos, como «¿en qué gasté más?». ¡Listo, a ahorrar!" },
+  { sel: "#btn-chanchito", titulo: "Aquí me encuentras", texto: "Tócame cuando quieras ver este tutorial otra vez. ¡Listo, a ahorrar!" },
 ];
 let pasoTutorial = 0;
 const claveTutorial = () => "tutorial-visto-" + (estado.usuario?.id || "");
 
 function iniciarTutorial() {
   abrirMenuChanchito(false);
-  cerrarAsistente();
   pasoTutorial = 0;
   $("#tutorial").hidden = false;
   mostrarPasoTutorial();
@@ -2599,131 +2598,9 @@ function tutorialPrimeraVez() {
   setTimeout(() => { if (!$("#pantalla-app").hidden) iniciarTutorial(); }, 700);
 }
 
-// ---------- Asistente (preguntas sobre los gastos) ----------
-const conversacion = []; // { rol: "yo" | "ahorrin", texto }
-
-function abrirAsistente() {
-  abrirMenuChanchito(false);
-  const panel = $("#panel-asistente");
-  panel.hidden = false;
-  if (!conversacion.length) {
-    agregarMensaje("ahorrin", `¡Hola${estado.miNombre ? ", " + estado.miNombre.split(" ")[0] : ""}! 🐷 Pregúntame lo que quieras sobre los gastos del hogar. Miro los datos de ${nombreMesLargo(estado.mes)} y de los meses anteriores.`, false);
-  }
-  $("#pa-pregunta").focus({ preventScroll: true });
-}
-
-function cerrarAsistente() { $("#panel-asistente").hidden = true; }
-
-function agregarMensaje(rol, texto, guardar = true, clase = "") {
-  const div = document.createElement("div");
-  div.className = `pa-msg ${rol} ${clase}`;
-  div.textContent = texto; // texto plano: nunca se interpreta como HTML
-  $("#pa-mensajes").appendChild(div);
-  div.scrollIntoView({ block: "end", behavior: menosMovimiento() ? "auto" : "smooth" });
-  if (guardar) conversacion.push({ rol, texto });
-  return div;
-}
-
-/** Resumen de los datos del hogar que lee el asistente (solo lo que la persona ya puede ver). */
-async function contextoAsistente() {
-  const r2 = (n) => Math.round(Number(n) * 100) / 100;
-  const graf = await datosGraficos().catch(() => null);
-  const movs = estado.movimientos;
-  const porMoneda = (lista, tipo) => {
-    const t = {};
-    lista.filter((m) => m.tipo === tipo).forEach((m) => { t[m.moneda] = r2((t[m.moneda] || 0) + Number(m.monto)); });
-    return t;
-  };
-  const categorias = {};
-  movs.filter((m) => m.tipo === "egreso").forEach((m) => {
-    const k = `${m.categoria.trim()} (${m.moneda})`;
-    categorias[k] = r2((categorias[k] || 0) + Number(m.monto));
-  });
-  const datos = {
-    hoy: aISO(new Date()),
-    hogar: estado.hogar.nombre,
-    mes_visto: nombreMesLargo(estado.mes),
-    moneda_elegida: estado.moneda,
-    personas: Object.values(estado.nombres || {}),
-    resumen_mes_visto: {
-      ingresos: porMoneda(movs, "ingreso"),
-      gastos: porMoneda(movs, "egreso"),
-      gastos_por_categoria: categorias,
-      pagos_pendientes: estado.pendientes.map((p) => ({ que: p.descripcion, monto: r2(p.monto), moneda: p.moneda, vence: p.fecha_venc })),
-      por_cobrar: (estado.porCobrar || []).map((p) => ({ que: p.descripcion, monto: r2(p.monto), moneda: p.moneda, llega: p.fecha_venc })),
-    },
-    ultimos_6_meses: graf ? graf.meses.map((f, i) => ({
-      mes: nombreMesLargo(f), moneda: estado.moneda,
-      ingresos: r2(graf.valores[i].ing), gastos: r2(graf.valores[i].gas),
-      fijos: r2(graf.valores[i].fijo), variables: r2(graf.valores[i].variable),
-    })) : [],
-    presupuestos: calcularPresupuestos().map((p) => ({ categoria: p.categoria, limite: r2(p.limite), gastado: r2(p.gastado), porcentaje: p.pct, moneda: p.moneda })),
-    metas: estado.metas.map((m) => ({ meta: m.nombre, ahorrado: r2(m.ahorrado), objetivo: r2(m.objetivo), moneda: m.moneda, fecha_objetivo: m.fecha_objetivo })),
-    deudas: estado.deudas.map((d) => ({ deuda: d.nombre, cuota: r2(d.cuota), cuotas_pagadas: d.cuotas_pagadas, cuotas_totales: d.cuotas_totales, tasa_anual: Number(d.tasa), moneda: d.moneda })),
-    fijos: estado.fijos.map((f) => ({ nombre: f.descripcion, tipo: f.tipo === "ingreso" ? "ingreso" : "gasto", monto: r2(f.monto), moneda: f.moneda, frecuencia: f.frecuencia })),
-    movimientos_del_mes: movs.slice(0, 80).map((m) => ({
-      fecha: m.fecha, tipo: m.tipo === "ingreso" ? "ingreso" : "gasto",
-      que: m.tipo === "ingreso" ? (m.fuente || "Ingreso") : m.categoria,
-      monto: r2(m.monto), moneda: m.moneda, nota: (m.nota || "").slice(0, 60),
-      registro: (estado.nombres[m.creado_por] || "").split(" ")[0],
-    })),
-  };
-  return JSON.stringify(datos);
-}
-
-async function preguntarAsistente(pregunta) {
-  pregunta = pregunta.trim();
-  if (!pregunta) return;
-  $("#pa-sugerencias").hidden = true;
-  const historial = conversacion.slice(-6);
-  agregarMensaje("yo", pregunta);
-  const pensando = agregarMensaje("ahorrin", "Ahorrín está pensando… 🐷", false, "pensando");
-  const boton = $("#pa-form button");
-  boton.disabled = true;
-  try {
-    const { data, error } = await sb.functions.invoke("asistente", {
-      body: { pregunta, contexto: await contextoAsistente(), historial },
-    });
-    pensando.remove();
-    if (error) {
-      // El cuerpo del error trae el mensaje en español que devuelve la función.
-      let detalle = "";
-      try { detalle = (await error.context?.json())?.error || ""; } catch { /* sin cuerpo */ }
-      const noExiste = error.context?.status === 404;
-      agregarMensaje("ahorrin", noExiste
-        ? "Todavía no me han activado en Supabase. 🐷 Pídele al administrador que siga los pasos de LEEME.md (sección Asistente)."
-        : detalle || "No pude responder ahora. Revisa tu internet e intenta de nuevo.", false, "error");
-      return;
-    }
-    agregarMensaje("ahorrin", data?.texto || "No encontré qué responder.");
-  } catch (e) {
-    pensando.remove();
-    agregarMensaje("ahorrin", "No pude responder ahora. Revisa tu internet e intenta de nuevo.", false, "error");
-  } finally {
-    boton.disabled = false;
-    $("#pa-pregunta").focus({ preventScroll: true });
-  }
-}
-
 function conectarChanchito() {
-  $("#btn-chanchito").addEventListener("click", () => {
-    if (!$("#panel-asistente").hidden) { cerrarAsistente(); return; }
-    abrirMenuChanchito();
-  });
+  $("#btn-chanchito").addEventListener("click", () => abrirMenuChanchito());
   $$("[data-ver-tutorial]").forEach((b) => b.addEventListener("click", iniciarTutorial));
-  $$("[data-abrir-asistente]").forEach((b) => b.addEventListener("click", abrirAsistente));
-  $("[data-cerrar-asistente]").addEventListener("click", cerrarAsistente);
-  $("#pa-form").addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const input = $("#pa-pregunta");
-    const texto = input.value;
-    input.value = "";
-    preguntarAsistente(texto);
-  });
-  $("#pa-sugerencias").addEventListener("click", (ev) => {
-    const b = ev.target.closest("[data-pregunta]");
-    if (b) preguntarAsistente(b.dataset.pregunta);
-  });
   $("#tutorial").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-tu]");
     if (b) moverTutorial(b.dataset.tu);
@@ -2735,7 +2612,6 @@ function conectarChanchito() {
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
     if (!$("#tutorial").hidden) cerrarTutorial();
-    else if (!$("#panel-asistente").hidden) cerrarAsistente();
     else abrirMenuChanchito(false);
   });
   window.addEventListener("resize", ubicarPasoTutorial);

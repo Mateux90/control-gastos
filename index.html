@@ -786,33 +786,13 @@
     </nav>
 
     <!-- ===== Ahorrín, el chanchito alcancía ===== -->
-    <button type="button" id="btn-chanchito" class="btn-chanchito" aria-haspopup="menu" aria-expanded="false" aria-label="Ahorrín: tutorial y asistente">
+    <button type="button" id="btn-chanchito" class="btn-chanchito" aria-haspopup="menu" aria-expanded="false" aria-label="Ahorrín: ver el tutorial">
       <svg class="chanchito" aria-hidden="true"><use href="#chanchito"/></svg>
     </button>
     <div id="menu-chanchito" class="menu-chanchito" role="menu" hidden>
       <p class="mc-saludo">¡Hola! Soy <strong>Ahorrín</strong> 🐷 ¿En qué te ayudo?</p>
-      <button type="button" role="menuitem" data-abrir-asistente>💬 Preguntarme sobre tus gastos</button>
       <button type="button" role="menuitem" data-ver-tutorial>🧭 Ver el tutorial</button>
     </div>
-
-    <!-- Asistente (preguntas sobre tus gastos) -->
-    <section id="panel-asistente" class="panel-asistente" role="dialog" aria-label="Asistente Ahorrín" hidden>
-      <header class="pa-cabecera">
-        <svg class="chanchito mini" aria-hidden="true"><use href="#chanchito"/></svg>
-        <div><strong>Ahorrín</strong><small>Responde con los datos de tu hogar</small></div>
-        <button type="button" class="pa-cerrar" data-cerrar-asistente aria-label="Cerrar">✕</button>
-      </header>
-      <div id="pa-mensajes" class="pa-mensajes" aria-live="polite"></div>
-      <div class="pa-sugerencias" id="pa-sugerencias">
-        <button type="button" data-pregunta="¿En qué gasté más este mes?">¿En qué gasté más este mes?</button>
-        <button type="button" data-pregunta="¿Cómo voy comparado con el mes pasado?">¿Cómo voy vs. el mes pasado?</button>
-        <button type="button" data-pregunta="Dame 3 consejos para ahorrar según mis gastos">3 consejos para ahorrar</button>
-      </div>
-      <form id="pa-form" class="pa-form">
-        <input type="text" id="pa-pregunta" maxlength="400" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Tu pregunta">
-        <button type="submit" class="btn-mini pagar">Enviar</button>
-      </form>
-    </section>
 
     <!-- Tutorial -->
     <div id="tutorial" class="tutorial" hidden>

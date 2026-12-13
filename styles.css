@@ -1582,7 +1582,7 @@ li.confirmando, tr.confirmando td { background: #fffaf9; }
 }
 
 /* =====================================================================
-   Ahorrín, el chanchito alcancía: botón, menú, asistente y tutorial
+   Ahorrín, el chanchito alcancía: botón, menú y tutorial
    ===================================================================== */
 .chanchito { width: 100%; height: 100%; display: block; overflow: visible; }
 .btn-chanchito {
@@ -1638,53 +1638,6 @@ li.confirmando, tr.confirmando td { background: #fffaf9; }
 }
 .menu-chanchito button:hover { background: #fff5f8; border-color: #f3cbd9; }
 
-/* ----- Panel del asistente ----- */
-.panel-asistente {
-  position: fixed;
-  right: 16px;
-  bottom: calc(146px + env(safe-area-inset-bottom));
-  z-index: 22;
-  display: flex;
-  flex-direction: column;
-  width: min(400px, calc(100vw - 24px));
-  height: min(560px, calc(100vh - 230px));
-  border-radius: 18px;
-  background: #fff;
-  border: 1px solid #e3e8ec;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, .18);
-  overflow: hidden;
-  animation: aparecer .2s ease-out both;
-}
-.panel-asistente[hidden] { display: none; }
-.pa-cabecera { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; background: #fff5f8; border-bottom: 1px solid #f3cbd9; }
-.chanchito.mini { width: 36px; height: 36px; flex-shrink: 0; }
-.pa-cabecera div { flex: 1; }
-.pa-cabecera strong { display: block; }
-.pa-cabecera small { color: var(--suave); font-size: .75rem; }
-.pa-cerrar { width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; font-size: 1rem; cursor: pointer; }
-.pa-cerrar:hover { background: #fde3ec; }
-.pa-mensajes { flex: 1; overflow-y: auto; padding: .8rem; display: flex; flex-direction: column; gap: .5rem; overscroll-behavior: contain; }
-.pa-msg { max-width: 88%; padding: .55rem .75rem; border-radius: 14px; font-size: .9rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.pa-msg.yo { align-self: flex-end; background: var(--primario); color: #fff; border-bottom-right-radius: 4px; }
-.pa-msg.ahorrin { align-self: flex-start; background: #f3f5f7; border-bottom-left-radius: 4px; }
-.pa-msg.error { background: #fdecea; color: var(--rojo); }
-.pa-msg.pensando { color: var(--suave); font-style: italic; }
-.pa-sugerencias { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0 .8rem .5rem; }
-.pa-sugerencias button {
-  min-height: 34px;
-  padding: 0 .65rem;
-  border: 1px solid #f3cbd9;
-  border-radius: 999px;
-  background: #fff;
-  font-size: .78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.pa-sugerencias button:hover { background: #fff5f8; }
-.pa-form { display: flex; gap: .4rem; padding: .6rem .8rem .8rem; border-top: 1px solid #eef1f4; }
-.pa-form input { margin: 0; padding: .65rem .7rem; font-size: .95rem; }
-.pa-form .btn-mini { min-height: 44px; padding: 0 1rem; }
-
 /* ----- Tutorial ----- */
 .tutorial { position: fixed; inset: 0; z-index: 50; }
 .tutorial[hidden] { display: none; }
@@ -1723,8 +1676,7 @@ li.confirmando, tr.confirmando td { background: #fffaf9; }
 
 @media (min-width: 1024px) {
   .btn-chanchito { right: 28px; bottom: 28px; width: 68px; height: 68px; }
-  .menu-chanchito, .panel-asistente { right: 28px; bottom: 110px; }
-  .panel-asistente { height: min(600px, calc(100vh - 140px)); }
+  .menu-chanchito { right: 28px; bottom: 110px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tu-foco, .tu-globo { transition: none; }
@@ -1738,8 +1690,7 @@ li.confirmando, tr.confirmando td { background: #fffaf9; }
 @media (max-width: 1023px) {
   .contenido { padding-bottom: 8.5rem; }
   .btn-chanchito { width: 54px; height: 54px; right: 12px; }
-  .menu-chanchito, .panel-asistente { right: 12px; }
-  .panel-asistente { height: min(560px, calc(100vh - 160px - env(safe-area-inset-bottom))); top: auto; }
+  .menu-chanchito { right: 12px; }
 }
 /* Tarjetas del Resumen: un poco más de aire y bordes suaves */
 .panel { box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
